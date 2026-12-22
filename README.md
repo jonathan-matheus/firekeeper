@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos e as APIs de rotinas, de compromissos e da agenda. As telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos e as APIs de rotinas, de compromissos, da agenda e dos conflitos. As telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -24,7 +24,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 1. **Motivo:** uma categoria (estourou o tempo, interrupção, cansaço, imprevisto, esqueci, planejei mal) e um texto curto.
 2. **Ação preventiva:** o que será feito diferente. Fica pendente até o usuário responder se funcionou.
 3. **Registro rápido:** encerrar um bloco deve levar uns 15 segundos.
-4. **Conflito:** se um compromisso cair em cima de uma rotina, o app avisa e oferece três saídas: mover o bloco (já sugerindo um horário livre), dispensar naquele dia ou manter os dois. Bloco dispensado não conta como falha, mas a revisão semanal mostra quantos foram. Mover pode ser desfeito.
+4. **Conflito:** se um compromisso cair em cima de uma rotina, o app avisa e oferece três saídas: mover o bloco (já sugerindo um horário livre), dispensar naquele dia ou manter os dois. Bloco dispensado não conta como falha, mas a revisão semanal mostra quantos foram. As três podem ser desfeitas.
 5. **Histórico:** mudar uma rotina vale dali em diante e nunca altera os blocos passados.
 6. **Objetivos:** um objetivo maior ativo, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído, e aí o app oferece reservar um horário para ele. Ao trocar o objetivo maior, o anterior fica no histórico.
 7. **Detalhe do bloco:** tocar em qualquer bloco abre título, descrição, horário e links. No celular, sobe uma folha de baixo; no PC, abre um painel à direita, sem sair da tela Hoje. Fecha no X ou clicando fora.
@@ -104,6 +104,8 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `PATCH /api/compromissos/<id>` | Edita ou remarca. 200, 400, 404 ou 409 |
 | `DELETE /api/compromissos/<id>` | Exclui o compromisso e o bloco que ainda não terminou. 204 ou 404 |
 | `GET /api/agenda` | Os blocos de hoje, de um dia (`?dia=2026-12-23`) ou da semana em que ele cai (`?semana=2026-12-23`). 200 ou 400 |
+| `POST /api/blocos/<id>/conflito` | Resolve o conflito de um bloco de rotina. 200, 400, 404 ou 409 |
+| `DELETE /api/blocos/<id>/conflito?acao=mover` | Desfaz `mover`, `dispensar` ou `manter`. 200, 400, 404 ou 409 |
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
@@ -117,12 +119,21 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 
 - **Compromisso que já terminou** só pode ser remarcado, para um horário que ainda não passou: o bloco antigo fica no histórico. Outra mudança responde 409 `compromisso_terminado`.
 
-**Agenda:** devolve `{ hoje, de, ate, dias, totais }`. Abrir um dia gera os blocos dele.
+**Agenda:** devolve `{ hoje, de, ate, dias, totais, conflitos }`. Abrir um dia gera os blocos dele.
 
 - **`dias`:** todos os dias do período, até os vazios, cada um com `{ dia, unicaCoisaId, blocos }`. O `unicaCoisaId` é o bloco que é A Única Coisa do dia, ou `null`.
-- **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina.
+- **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado não entra em nenhuma.
 - **Período:** a semana vai de segunda a domingo. Dá para ver qualquer dia passado e até um ano à frente.
 - **Horários dos blocos:** `inicio` e `termino` são momentos em UTC (`"2026-12-23T18:00:00.000Z"`), para a tela contar o tempo.
+- **`conflitos`:** cada rotina com um compromisso em cima, como `{ dia, blocoId, compromissoBlocoIds, sugestao }`. A `sugestao` é `{ inicio, termino }`, ou `null` se não houver horário livre no dia.
+
+**Conflitos:** só existem entre rotina e compromisso, e enquanto nenhum dos dois terminou. As saídas mexem só no bloco da rotina, naquele dia, e devolvem `{ bloco }`.
+
+- **Mover:** `{ "acao": "mover", "inicio": "10:00" }`. Mantém a duração e o dia, e responde 409 `horario_indisponivel` se o horário estiver ocupado ou já tiver passado.
+- **Dispensar:** `{ "acao": "dispensar" }`. O bloco continua na agenda, com `dispensado: true`, e deixa o horário livre.
+- **Manter os dois:** `{ "acao": "manter" }`. O aviso só volta se outro compromisso cair em cima.
+- **Sugestão:** o primeiro horário livre depois do atual ou, se não houver, o último antes dele. Não passa da meia-noite nem começa antes do primeiro bloco do dia.
+- **Desfazer:** vale para as três saídas, até o bloco terminar. O movido volta ao horário da rotina, com `movidoDe` vazio.
 
 ## Rotinas, compromissos e blocos
 
@@ -165,7 +176,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 
 - `src/app/`: páginas do Next.js. As rotas da API ficam em `src/app/api/`.
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
-- `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos e agenda. Os testes ficam em `__tests__/`.
+- `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos, agenda e conflitos. Os testes ficam em `__tests__/`.
 - `scripts/conta.ts`: o comando de contas.
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.

@@ -4,8 +4,9 @@ import { and, asc, between, eq, sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
-import { COLUNAS_BLOCO, gerarBlocos } from "@/lib/blocos";
-import { FUSO, instante } from "@/lib/fuso";
+import { COLUNAS_BLOCO } from "@/lib/blocos";
+import { acharConflitos } from "@/lib/conflitos";
+import { FUSO, instante, somarDias } from "@/lib/fuso";
 
 type Pedido = {
   /** Como "2026-12-22". Sem ele, vale hoje. */
@@ -14,12 +15,6 @@ type Pedido = {
   semana?: boolean;
   /** Só para os testes. Sem ele, vale o relógio do banco. */
   agora?: Date;
-};
-
-const somarDias = (dia: string, quantos: number) => {
-  const data = new Date(`${dia}T00:00:00Z`);
-  data.setUTCDate(data.getUTCDate() + quantos);
-  return data.toISOString().slice(0, 10);
 };
 
 export async function verAgenda(
@@ -43,7 +38,8 @@ export async function verAgenda(
   if (distante) return { situacao: "distante" as const };
 
   const ate = semana ? somarDias(de, 6) : de;
-  await gerarBlocos(db, usuarioId, { de, ate, agora });
+  // Também gera os blocos do período.
+  const conflitos = await acharConflitos(db, usuarioId, { de, ate, agora });
   const lista = await db
     .select(COLUNAS_BLOCO)
     .from(blocos)
@@ -54,16 +50,17 @@ export async function verAgenda(
     const doDia = lista.filter((b) => b.dia === somarDias(de, i));
     return {
       dia: somarDias(de, i),
-      unicaCoisaId: doDia.find((b) => b.unicaCoisa)?.id ?? null,
+      unicaCoisaId: doDia.find((b) => b.unicaCoisa && !b.dispensado)?.id ?? null,
       blocos: doDia,
     };
   });
 
-  // Em minutos. A Única Coisa é uma rotina, mas conta à parte.
+  // Em minutos, sem os dispensados. A Única Coisa é uma rotina, mas conta à parte.
   const totais = { unicaCoisa: 0, rotina: 0, compromisso: 0 };
   for (const b of lista) {
+    if (b.dispensado) continue;
     totais[b.unicaCoisa ? "unicaCoisa" : b.tipo] +=
       (b.termino.getTime() - b.inicio.getTime()) / 60_000;
   }
-  return { situacao: "ok" as const, agenda: { hoje, de, ate, dias, totais } };
+  return { situacao: "ok" as const, agenda: { hoje, de, ate, dias, totais, conflitos } };
 }

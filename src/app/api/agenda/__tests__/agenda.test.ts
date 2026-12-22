@@ -69,11 +69,14 @@ it("mostra o dia pedido, com os dados do bloco", async () => {
             pessoas: ["Caio"],
             unicaCoisa: false,
             ajustado: false,
+            movidoDe: null,
+            dispensado: false,
           },
         ],
       },
     ],
     totais: { unicaCoisa: 0, rotina: 0, compromisso: 60 },
+    conflitos: [],
   });
 });
 

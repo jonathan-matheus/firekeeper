@@ -39,6 +39,8 @@ export const COLUNAS_BLOCO = {
   pessoas: blocos.pessoas,
   unicaCoisa: blocos.unicaCoisa,
   ajustado: blocos.ajustado,
+  movidoDe: blocos.movidoDe,
+  dispensado: blocos.dispensado,
 };
 
 type Periodo = {
@@ -131,8 +133,10 @@ export async function gerarBlocos(
         )
       from ${daRotina} o
       on conflict (rotina_id, dia) do update set
-        inicio = case when b.ajustado then b.inicio else excluded.inicio end,
-        termino = case when b.ajustado then b.termino else excluded.termino end,
+        inicio = case when b.ajustado or b.movido_de is not null
+          then b.inicio else excluded.inicio end,
+        termino = case when b.ajustado or b.movido_de is not null
+          then b.termino else excluded.termino end,
         titulo = case when b.ajustado then b.titulo else excluded.titulo end,
         descricao = case when b.ajustado then b.descricao else excluded.descricao end,
         unica_coisa = excluded.unica_coisa
