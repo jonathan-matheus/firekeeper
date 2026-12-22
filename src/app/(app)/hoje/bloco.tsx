@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { escreverHora, noFuso } from "@/lib/horario";
 
+import { useEndereco } from "../use-endereco";
+
 /** O que a tela Hoje usa de um bloco da agenda. */
 export type BlocoDoDia = {
   id: string;
@@ -40,9 +42,10 @@ export function LinkDoBloco({
   className?: string;
   children: ReactNode;
 }) {
+  const endereco = useEndereco();
   return (
     <Link
-      href={`/?bloco=${bloco.id}`}
+      href={endereco({ bloco: bloco.id })}
       scroll={false}
       className={`after:absolute after:inset-0 ${className}`}
     >

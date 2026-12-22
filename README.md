@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro, a tela Hoje e o detalhe do bloco. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro, a tela Hoje, o detalhe do bloco e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -155,6 +155,16 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
 - **Ainda não entraram:** "Encerrar bloco" e os resultados, "Para onde isso leva" e "Funcionou?".
+
+## Tela Semana
+
+Fica em `src/app/(app)/semana/` e usa as posições de `src/lib/linha-do-tempo.ts`, como a tela Hoje.
+
+- **Endereço:** `/semana?dia=2026-12-24` abre a semana desse dia, já com ele escolhido no celular. Sem o dia, ou com um que não existe, vale hoje. O dia continua no endereço ao abrir e fechar o detalhe e o cadastro (`src/lib/endereco.ts`).
+- **PC:** a grade dos sete dias, com a marca de agora e as horas de cada tipo. **Celular:** a semana em miniatura e a lista do dia escolhido.
+- **Horas mostradas:** das 7h às 19h, ou mais, se houver blocos fora disso.
+- **Depois da meia-noite:** o bloco continua no dia seguinte, mas só conta uma vez nos totais.
+- **Ainda não entraram:** o aviso de conflito, os resultados e os feriados.
 
 ## Detalhe do bloco
 

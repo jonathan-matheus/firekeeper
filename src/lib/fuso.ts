@@ -6,13 +6,6 @@ import { FUSO } from "@/lib/horario";
 
 export { FUSO };
 
-/** Soma dias a um dia como "2026-12-22". */
-export function somarDias(dia: string, quantos: number) {
-  const data = new Date(`${dia}T00:00:00Z`);
-  data.setUTCDate(data.getUTCDate() + quantos);
-  return data.toISOString().slice(0, 10);
-}
-
 /** O momento em que são `hora` naquele dia, no fuso do usuário. */
 export const momentoLocal = (dia: string | SQLWrapper, hora: string, diasDepois = 0) =>
   sql<Date>`(${dia}::date + ${diasDepois}::int + ${hora}::time) at time zone ${FUSO}`;

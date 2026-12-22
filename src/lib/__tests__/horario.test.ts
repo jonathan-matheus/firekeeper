@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  diaCurto,
   escreverDia,
   escreverDias,
   escreverDuracao,
   escreverHora,
+  escreverMinutos,
+  escreverSemana,
   lerHora,
   noFuso,
 } from "@/lib/horario";
@@ -60,3 +63,11 @@ it.each([
   [[0], "domingo"],
   [[0, 1, 2, 3, 4, 5, 6], "todos os dias"],
 ])("escreve os dias %j", (dias, texto) => expect(escreverDias(dias)).toBe(texto));
+
+it("escreve a semana, os dias curtos e as horas somadas", () => {
+  expect(escreverSemana("2026-12-21", "2026-12-27")).toBe("21 a 27 de dezembro");
+  expect(escreverSemana("2026-12-28", "2027-01-03")).toBe("28 de dez. a 3 de jan.");
+  expect(escreverSemana("2027-04-26", "2027-05-02")).toBe("26 de abr. a 2 de maio");
+  expect(diaCurto("2026-12-26")).toEqual({ semana: "Sáb", numero: 26 });
+  expect([0, 45, 90, 1200].map(escreverMinutos)).toEqual(["0h", "45min", "1h30", "20h"]);
+});

@@ -1,14 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
 import { Cabecalho } from "@/components/cabecalho";
-import { escreverDia, noFuso } from "@/lib/horario";
+import { escreverDia } from "@/lib/horario";
 import { acharDestaque } from "@/lib/linha-do-tempo";
 
 import { BotaoNovo } from "../cadastro/botao-novo";
 import { Detalhe } from "../detalhe/detalhe";
+import { useAgora } from "../use-agora";
 import type { BlocoDoDia } from "./bloco";
 import { BlocoEmDestaque } from "./bloco-em-destaque";
 import { LinhaDoTempo } from "./linha-do-tempo";
@@ -24,28 +22,7 @@ type Props = {
 };
 
 export function TelaHoje({ dia, blocos, carregadaEm }: Props) {
-  const agora = useAgora(carregadaEm);
-  const router = useRouter();
-
-  // Uma tela aberta desde ontem busca o novo dia. Insiste, porque o relógio do
-  // aparelho pode estar adiantado em relação ao do servidor.
-  const virou = noFuso(agora).dia > dia;
-  useEffect(() => {
-    if (!virou) return;
-    router.refresh();
-    const insistir = setInterval(() => router.refresh(), 30_000);
-    return () => clearInterval(insistir);
-  }, [virou, router]);
-
-  // O celular pode ter ficado horas com o app no fundo.
-  useEffect(() => {
-    const aoVoltar = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
-    document.addEventListener("visibilitychange", aoVoltar);
-    return () => document.removeEventListener("visibilitychange", aoVoltar);
-  }, [router]);
-
+  const agora = useAgora({ hoje: dia, carregadaEm, cadaMs: 1000 });
   const destaque = acharDestaque(blocos, agora);
   // No celular, o bloco do cartão não se repete na lista.
   const daLista = blocos.filter((b) => b.id !== destaque?.bloco.id);
@@ -71,14 +48,4 @@ export function TelaHoje({ dia, blocos, carregadaEm }: Props) {
       <Detalhe blocos={blocos} />
     </div>
   );
-}
-
-/** O relógio, de segundo em segundo. */
-function useAgora(inicial: Date) {
-  const [agora, setAgora] = useState(inicial);
-  useEffect(() => {
-    const relogio = setInterval(() => setAgora(new Date()), 1000);
-    return () => clearInterval(relogio);
-  }, []);
-  return agora;
 }
