@@ -66,12 +66,24 @@ Toda função nasce como rota da API, e a tela só consome. Não use Server Acti
 
 - Os arquivos usados por `scripts/conta.ts` (`src/db/`, `src/lib/contas.ts` e `src/lib/senha.ts`) rodam direto no Node, sem o Next: entre eles, importe com caminho relativo e extensão `.ts`, sem `@/`.
 
+## Fluxo de trabalho
+
+Nenhuma alteração é feita direto na `main`. Toda mudança passa por uma branch e um PR:
+
+1. Atualize a `main` e crie a branch: `git switch main && git pull && git switch -c <tipo>/<assunto>` (por exemplo, `feat/rotinas`, `fix/login`, `docs/readme`, `ci/testes`).
+2. Faça commits pequenos, um assunto por vez. O hook roda o lint e os testes no PC.
+3. Envie a branch e abra o PR: `git push -u origin HEAD` e `gh pr create`. A descrição diz o que mudou, por quê e como foi testado.
+4. O GitHub roda o lint e os testes de novo (`.github/workflows/verificacao.yml`). Acompanhe com `gh pr checks --watch`. Se falhar, corrija na mesma branch.
+5. O PR só vai para a `main` com tudo passando no PC e no GitHub, e com o aval do usuário.
+
+- Um PR trata de um assunto só. Mudança sem relação vai em outra branch.
+- Não envie nada direto para a `main`, nem force o envio nela.
+
 ## Antes de terminar
 
 - Testes, lint, tipos e build passando.
 - `README.md` atualizado, se mudou uma rota, um comando ou uma regra.
 - O hook de pré-commit (Husky) roda o lint e todos os testes, com o app no ar. Se ele cancelar o commit, corrija a causa: não pule com `--no-verify`.
-- Commit e push só quando o usuário pedir. Commits pequenos, um assunto por vez.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

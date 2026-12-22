@@ -1,0 +1,66 @@
+# Roda o lint e todos os testes em cada PR. São as mesmas verificações do hook
+# de pré-commit, aqui numa máquina limpa: pega o que só funciona no PC.
+name: Verificação
+
+on:
+  pull_request:
+
+# Um envio novo no mesmo PR cancela a verificação anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Só leitura: nada aqui precisa alterar o repositório.
+permissions:
+  contents: read
+
+# As actions são fixadas pelo commit, porque uma tag pode ser trocada por outro código.
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run lint
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        # A mesma imagem do compose.yml: ao mudar lá, mude aqui.
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: firekeeper
+          # Não é segredo: este banco só existe durante a verificação.
+          POSTGRES_PASSWORD: firekeeper
+          POSTGRES_DB: firekeeper
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U firekeeper -d firekeeper"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # Os testes criam o próprio banco a partir deste endereço (firekeeper_teste).
+      DATABASE_URL: postgres://firekeeper:firekeeper@localhost:5432/firekeeper
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
