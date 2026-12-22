@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (21/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas e o login. As outras telas ainda não.
+**Situação (21/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system e a navegação. As telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -136,8 +136,9 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 
 Fica na página **Design system** do arquivo do Penpot, criada em 21/12/2026.
 
-- **Tokens** (conjunto `firekeeper`): `cor.*`, `texto.*` (13 estilos), `canto.*`, `espaco.*`, `borda.*` e `tamanho.*`. No código, eles viram variáveis CSS com os mesmos nomes.
+- **Tokens** (conjunto `firekeeper`): `cor.*`, `texto.*` (13 estilos), `canto.*`, `espaco.*`, `borda.*` e `tamanho.*`. No código, eles ficam em `src/app/globals.css`, com os mesmos nomes; os de texto viram classes (`texto.titulo.tela` é `texto-titulo-tela`).
 - **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC e Marca (logo, nas versões clara e escura).
+- **No código:** os componentes ficam em `src/components/`, e http://localhost:3200/design-system mostra todos juntos, para comparar com o Penpot (só no desenvolvimento).
 - **Regra:** tela nova usa só tokens e componentes. Se faltar algo, ele é criado primeiro no design system.
 - **Ainda sem componente** (usam só os tokens): botão com ícone e texto, alternador, seletor de dias, linhas de lista e folhas.
 
