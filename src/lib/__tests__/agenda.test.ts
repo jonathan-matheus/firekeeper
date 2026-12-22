@@ -82,6 +82,14 @@ it.each([
   expect(agenda.totais).toEqual({ unicaCoisa: 240, rotina: 120 + 450, compromisso: 45 });
 });
 
+it("traz o bloco da véspera que passa da meia-noite, sem contar no dia", async () => {
+  const segunda = await ver({ dia: "2026-12-21" });
+  expect(segunda.vespera).toMatchObject([{ titulo: "Dormir", dia: "2026-12-20" }]);
+  expect(segunda.dias[0].blocos.map((b) => b.titulo)).toEqual(["Proposta"]);
+  expect(segunda.totais.rotina).toBe(120);
+  expect((await ver()).vespera).toEqual([]);
+});
+
 it("a semana atravessa a virada do ano", async () => {
   const agenda = await ver({ dia: "2027-01-01", semana: true });
   expect(agenda).toMatchObject({ de: "2026-12-28", ate: "2027-01-03" });

@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, e a tela de cadastro. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro e a tela Hoje. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -119,8 +119,9 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 
 - **Compromisso que já terminou** só pode ser remarcado, para um horário que ainda não passou: o bloco antigo fica no histórico. Outra mudança responde 409 `compromisso_terminado`.
 
-**Agenda:** devolve `{ hoje, de, ate, dias, totais, conflitos }`. Abrir um dia gera os blocos dele.
+**Agenda:** devolve `{ hoje, de, ate, vespera, dias, totais, conflitos }`. Abrir um dia gera os blocos dele.
 
+- **`vespera`:** os blocos do dia anterior ao período que passam da meia-noite. Eles continuam pertencendo ao dia em que começaram, e não entram em `dias` nem em `totais`.
 - **`dias`:** todos os dias do período, até os vazios, cada um com `{ dia, unicaCoisaId, blocos }`. O `unicaCoisaId` é o bloco que é A Única Coisa do dia, ou `null`.
 - **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado não entra em nenhuma.
 - **Período:** a semana vai de segunda a domingo. Dá para ver qualquer dia passado e até um ano à frente.
@@ -144,6 +145,15 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **`vale_desde`:** uma rotina não gera blocos que terminaram antes desse momento. Toda mudança passa por `src/lib/rotinas.ts`, que antes gera os dias passados que não foram abertos e depois atualiza os futuros já gerados.
 - **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
 - **Depois da meia-noite:** se o término for menor que o início, a rotina ou o compromisso termina no dia seguinte, e o bloco pertence ao dia em que começa.
+
+## Tela Hoje
+
+Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com testes.
+
+- **Cartão em destaque:** o bloco que está acontecendo, com o tempo que resta. Se houver dois, vale A Única Coisa e, depois, o que começou por último. Sem nenhum, mostra quanto falta para A Única Coisa. Só ela é laranja: os outros usam a cor do tipo.
+- **O dia:** uma lista, no celular, sem repetir o bloco do cartão; uma linha do tempo por hora, no PC, da primeira à última hora ocupada.
+- **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
+- **Ainda não entraram:** o detalhe do bloco (tocar abre a edição), o botão "Entrar", "Encerrar bloco" e os resultados, "Para onde isso leva" e "Funcionou?".
 
 ## Tela de cadastro
 
