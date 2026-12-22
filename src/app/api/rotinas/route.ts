@@ -6,8 +6,9 @@ import { NextResponse } from "next/server";
 
 import { db } from "@/db";
 import { comUsuario, lerJson } from "@/lib/api";
+import { pedidoInvalido } from "@/lib/api-erro";
 import { lerCamposRotina } from "@/lib/campos-rotina";
-import { pedidoInvalido, respostaDaRecusa } from "@/lib/respostas-rotina";
+import { respostaDaRecusa } from "@/lib/respostas-rotina";
 import { criarRotina, listarRotinas } from "@/lib/rotinas";
 
 export const GET = comUsuario(async (_pedido, usuario) =>

@@ -12,7 +12,7 @@ import { sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { blocos, compromissos, rotinas } from "@/db/schema";
-import { FUSO } from "@/lib/fuso";
+import { FUSO, instante as instanteDe } from "@/lib/fuso";
 
 /** A transação aberta por db.transaction(). */
 export type Transacao = Parameters<Parameters<Banco["transaction"]>[0]>[0];
@@ -42,7 +42,7 @@ export async function gerarBlocos(
   usuarioId: string,
   { de, ate = de, agora }: Periodo,
 ) {
-  const instante = agora ? sql`${agora.toISOString()}::timestamptz` : sql`now()`;
+  const instante = instanteDe(agora);
 
   const daRotina = sql`(
     select r.*, d.dia::date as dia, h.inicio_em, h.termino_em,
