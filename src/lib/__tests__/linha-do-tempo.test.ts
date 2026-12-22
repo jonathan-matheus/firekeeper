@@ -104,6 +104,7 @@ describe("posicionar", () => {
 describe("montarSemana", () => {
   const dormir = {
     titulo: "Dormir",
+    tipo: "rotina",
     dia: "2026-12-21",
     inicio: as("22:00", "2026-12-21"),
     termino: as("06:00"),
@@ -119,6 +120,31 @@ describe("montarSemana", () => {
   });
   it("divide nos dois dias o que passa da meia-noite", () => {
     expect(resumo([dormir])).toEqual({ de: 0, ate: 24, dias: [[[22, 2]], [[0, 6]], []] });
+  });
+  it("põe o compromisso por cima da rotina só se o nome dela continua à vista", () => {
+    const item = (tipo: string, inicio: string, termino: string) => ({
+      dia: DIA,
+      tipo,
+      inicio: as(inicio),
+      termino: as(termino),
+    });
+    const proposta = item("rotina", "09:00", "11:00");
+    const ver = (...outros: ReturnType<typeof item>[]) =>
+      montarSemana([proposta, ...outros], [DIA]).dias[0].itens.map((i) => [i.sobreposicao, i.colunas]);
+    expect(ver(item("compromisso", "09:00", "10:00"))).toEqual([
+      ["embaixo_texto_no_fim", 1],
+      ["por_cima", 1],
+    ]);
+    expect(ver(item("compromisso", "10:00", "11:30"))).toEqual([
+      ["embaixo", 1],
+      ["por_cima", 1],
+    ]);
+    const ladoALado = [[null, 2], [null, 2]];
+    expect(ver(item("compromisso", "09:30", "10:30"))).toEqual(ladoALado);
+    expect(ver(item("rotina", "09:00", "10:00"))).toEqual(ladoALado);
+    expect(
+      ver(item("compromisso", "09:00", "09:30"), item("compromisso", "10:00", "10:30")),
+    ).toEqual([[null, 2], [null, 2], [null, 2]]);
   });
   it("o que acaba à meia-noite não aparece no dia seguinte", () => {
     expect(resumo([{ ...dormir, termino: as("00:00") }]).dias).toEqual([[[22, 2]], [], []]);

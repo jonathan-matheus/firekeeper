@@ -8,10 +8,15 @@ import { useEndereco } from "../use-endereco";
 const HORA_PX = 53;
 const px = (minutos: number) => (minutos / 60) * HORA_PX;
 
-type Props = SemanaMontada<BlocoDoDia> & { hoje: string; agora: Date; className: string };
+type Props = SemanaMontada<BlocoDoDia> & { 
+  hoje: string;
+  agora: Date;
+  emConflito: Set<string>;
+  className: string;
+};
 
 /** Os sete dias por hora, no PC. */
-export function Grade({ dias, de, ate, hoje, agora, className }: Props) {
+export function Grade({ dias, de, ate, hoje, agora, emConflito, className }: Props) {
   const endereco = useEndereco();
   const horas = Array.from({ length: ate - de + 1 }, (_, i) => i);
   const altura = px((ate - de) * 60);
@@ -55,10 +60,10 @@ export function Grade({ dias, de, ate, hoje, agora, className }: Props) {
             </h2>
             <div className="relative" style={{ height: altura }}>
               <ul className="absolute inset-y-0 right-1 left-1 z-2">
-                {itens.map(({ bloco, inicio, duracao, coluna, colunas }) => (
+                {itens.map(({ bloco, inicio, duracao, coluna, colunas, sobreposicao }) => (
                   <li
                     key={bloco.id}
-                    className="absolute"
+                    className={`absolute ${sobreposicao === "por_cima" ? "z-1" : ""}`}
                     style={{
                       top: px(inicio - de * 60) + 2,
                       height: px(duracao) - 4,
@@ -76,7 +81,9 @@ export function Grade({ dias, de, ate, hoje, agora, className }: Props) {
                           ? "Dispensada"
                           : `${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`
                       }
-                      altura={duracao < 55 ? "baixa" : duracao < 90 ? "normal" : "alta"}
+                      altura={duracao < 55 ? "baixa" : duracao < 90 || sobreposicao ? "normal" : "alta"}
+                      textoNoFim={sobreposicao === "embaixo_texto_no_fim"}
+                      emConflito={emConflito.has(bloco.id)}
                       className="h-full"
                     />
                   </li>

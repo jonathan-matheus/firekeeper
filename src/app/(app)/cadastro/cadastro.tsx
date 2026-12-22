@@ -3,19 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Aviso } from "@/components/aviso";
-import { Botao } from "@/components/botao";
 import { Folha } from "@/components/folha";
 import type { Compromisso } from "@/lib/compromissos";
 import { pedir } from "@/lib/pedir";
 import type { Rotina } from "@/lib/rotinas";
 
+import { useAvisos, type AvisoAberto } from "../avisos";
 import { useEndereco } from "../use-endereco";
 import { Formulario, type BlocoDeHoje, type Edicao } from "./formulario";
-
-type AvisoAberto = { mensagem: string; desfazer: () => Promise<string | null> };
-
-const AVISO_MS = 10_000;
 
 /**
  * O cadastro abre por cima de qualquer tela, pelo endereço: "?novo",
@@ -26,11 +21,11 @@ export function Cadastro() {
   const busca = useSearchParams();
   const endereco = useEndereco();
   const router = useRouter();
-  const [aviso, setAviso] = useState<AvisoAberto | null>(null);
+  const { avisar } = useAvisos();
 
   const fechar = () => router.replace(endereco(), { scroll: false });
   function concluir(novo?: AvisoAberto) {
-    setAviso(novo ?? null);
+    avisar(novo);
     fechar();
     router.refresh();
   }
@@ -46,14 +41,6 @@ export function Cadastro() {
         <Editar key={compromissoId} tipo="compromisso" id={compromissoId} {...props} />
       ) : (
         busca.has("novo") && <Formulario {...props} />
-      )}
-      {aviso && (
-        <AvisoComDesfazer
-          key={aviso.mensagem}
-          {...aviso}
-          aoFechar={() => setAviso(null)}
-          aoDesfazer={() => router.refresh()}
-        />
       )}
     </>
   );
@@ -119,49 +106,4 @@ async function buscar(tipo: PropsEditar["tipo"], id: string): Promise<Edicao | s
     original: rotina.dados.rotina,
     hoje: bloco && new Date(bloco.termino) > new Date() ? bloco : null,
   };
-}
-
-/** Some sozinho, menos enquanto a pessoa está desfazendo ou se algo deu errado. */
-function AvisoComDesfazer({
-  mensagem,
-  desfazer,
-  aoFechar,
-  aoDesfazer,
-}: AvisoAberto & { aoFechar: () => void; aoDesfazer: () => void }) {
-  const [desfazendo, setDesfazendo] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (desfazendo || erro) return;
-    const espera = setTimeout(aoFechar, AVISO_MS);
-    return () => clearTimeout(espera);
-  }, [desfazendo, erro, aoFechar]);
-
-  async function aoTocar() {
-    setDesfazendo(true);
-    const problema = await desfazer();
-    aoDesfazer();
-    if (!problema) return aoFechar();
-    setErro(problema);
-    setDesfazendo(false);
-  }
-
-  return (
-    // No celular, acima da barra de navegação. No PC, no canto de baixo.
-    <div className="fixed inset-x-(--espaco-20) bottom-[98px] z-20 lg:right-[50px] lg:bottom-[42px] lg:left-auto lg:w-[452px]">
-      <Aviso
-        mensagem={erro ?? mensagem}
-        acao={
-          <Botao
-            tipo="destaque"
-            tamanho="pequeno"
-            disabled={desfazendo}
-            onClick={erro ? aoFechar : aoTocar}
-          >
-            {erro ? "Fechar" : "Desfazer"}
-          </Botao>
-        }
-      />
-    </div>
-  );
 }

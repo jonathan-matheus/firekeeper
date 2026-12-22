@@ -13,11 +13,12 @@ const CORES = {
 type Props = SemanaMontada<BlocoDoDia> & {
   hoje: string;
   escolhido: string;
+  emConflito: Set<string>;
   aoEscolher: (dia: string) => void;
 };
 
 /** A semana em miniatura, no celular: só as cores. Tocar num dia mostra a lista dele. */
-export function Miniatura({ dias, de, ate, hoje, escolhido, aoEscolher }: Props) {
+export function Miniatura({ dias, de, ate, hoje, escolhido, emConflito, aoEscolher }: Props) {
   const total = (ate - de) * 60;
   return (
     <div className="flex h-[266px] gap-0.5 rounded-cartao bg-superficie px-(--espaco-8)">
@@ -38,10 +39,10 @@ export function Miniatura({ dias, de, ate, hoje, escolhido, aoEscolher }: Props)
             </span>
             <span className="texto-titulo-secao">{numero}</span>
             <span className="relative mt-3.5 w-full flex-1">
-              {itens.map(({ bloco, inicio, duracao, coluna, colunas }) => (
+              {itens.map(({ bloco, inicio, duracao, coluna, colunas, sobreposicao }) => (
                 <span
                   key={bloco.id}
-                  className="absolute px-[3px] pb-0.5"
+                  className={`absolute px-[3px] pb-0.5 ${sobreposicao === "por_cima" ? "z-1" : ""}`}
                   style={{
                     top: `${((inicio - de * 60) / total) * 100}%`,
                     height: `${(duracao / total) * 100}%`,
@@ -50,7 +51,7 @@ export function Miniatura({ dias, de, ate, hoje, escolhido, aoEscolher }: Props)
                   }}
                 >
                   <span
-                    className={`block h-full rounded-pequeno ${CORES[bloco.dispensado ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
+                    className={`block h-full rounded-pequeno ${emConflito.has(bloco.id) ? "inset-ring-2 inset-ring-destaque-texto" : ""} ${CORES[bloco.dispensado ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
                   />
                 </span>
               ))}

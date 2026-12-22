@@ -6,11 +6,15 @@ import { BotaoIcone } from "@/components/botao-icone";
 import { Cabecalho } from "@/components/cabecalho";
 import { escreverSemana, somarDias } from "@/lib/horario";
 import { montarSemana } from "@/lib/linha-do-tempo";
+import type { Conflito } from "@/lib/textos-conflito";
 
+import { useAvisos } from "../avisos";
 import { BotaoNovo } from "../cadastro/botao-novo";
+import { FolhaConflito } from "../conflito/folha-conflito";
 import { Detalhe } from "../detalhe/detalhe";
 import type { BlocoDoDia } from "../hoje/bloco";
 import { useAgora } from "../use-agora";
+import { AvisoConflito } from "./aviso-conflito";
 import { Grade } from "./grade";
 import { ListaDaSemana } from "./lista";
 import { Miniatura } from "./miniatura";
@@ -24,15 +28,17 @@ type Props = {
     vespera: BlocoDoDia[];
     dias: { dia: string; blocos: BlocoDoDia[] }[];
     totais: TotaisDaSemana;
+    conflitos: Conflito[];
   };
   carregadaEm: Date;
 };
 
 export function TelaSemana({ agenda, carregadaEm }: Props) {
-  const { hoje, de, ate, vespera, dias, totais } = agenda;
+  const { hoje, de, ate, vespera, dias, totais, conflitos } = agenda;
   // Aqui não há cronômetro: a marca de agora anda devagar.
   const agora = useAgora({ hoje, carregadaEm, cadaMs: 15_000 });
   const router = useRouter();
+  const { aberto } = useAvisos();
   const pedido = useSearchParams().get("dia");
 
   const blocos = [...vespera, ...dias.flatMap((d) => d.blocos)];
@@ -51,8 +57,16 @@ export function TelaSemana({ agenda, carregadaEm }: Props) {
   // O mesmo limite da API: um ano à frente.
   const limite = `${Number(hoje.slice(0, 4)) + 1}${hoje.slice(4)}`;
 
+  // A semana já está carregada: muda só o endereço, sem ir ao servidor.
+  const escolher = (dia: string) =>
+    window.history.replaceState(null, "", `/semana?dia=${dia}`);
+  const emConflito = new Set(conflitos.flatMap((c) => [c.blocoId, ...c.compromissoBlocoIds]));
+
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px]">
+    // Com o aviso na tela, sobra espaço embaixo para ele não cobrir os últimos blocos.
+    <div
+      className={`grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px] ${conflitos.length ? "pb-[72px]" : ""}`}
+    >
       <Cabecalho
         titulo="Semana"
         apoio={escreverSemana(de, ate)}
@@ -73,22 +87,34 @@ export function TelaSemana({ agenda, carregadaEm }: Props) {
         acoes={<BotaoNovo />}
       />
       <Totais totais={totais} className="max-lg:hidden xl:hidden" />
-      <Grade {...semana} hoje={hoje} agora={agora} className="max-lg:hidden" />
+      <Grade {...semana} hoje={hoje} agora={agora} emConflito={emConflito} className="max-lg:hidden" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:hidden">
         <Miniatura
           {...semana}
           hoje={hoje}
           escolhido={escolhido.dia}
-          // A semana já está carregada: muda só o endereço, sem ir ao servidor.
-          aoEscolher={(dia) => window.history.replaceState(null, "", `/semana?dia=${dia}`)}
+          emConflito={emConflito}
+          aoEscolher={escolher}
         />
         <ListaDaSemana
           dia={escolhido.dia}
           hoje={hoje}
-          blocos={escolhido.itens.map((item) => item.bloco)}
+          blocos={escolhido.itens
+            .map((item) => item.bloco)
+            .sort((a, b) => +a.inicio - +b.inicio || +a.termino - +b.termino)}
         />
       </div>
+      {/* O "Desfazer" de agora há pouco usa o mesmo lugar, e vem antes. */}
+      {!aberto && (
+        <AvisoConflito
+          conflitos={conflitos}
+          blocos={blocos}
+          escolhido={escolhido.dia}
+          aoEscolher={escolher}
+        />
+      )}
       <Detalhe blocos={blocos} />
+      <FolhaConflito conflitos={conflitos} blocos={blocos} />
     </div>
   );
 }

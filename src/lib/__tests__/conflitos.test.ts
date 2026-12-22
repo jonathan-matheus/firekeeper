@@ -77,6 +77,8 @@ describe("achar", () => {
         dia: QUINTA,
         blocoId: (await bloco("Proposta")).id,
         compromissoBlocoIds: [(await bloco("Dentista")).id],
+        titulos: ["Dentista"],
+        encontro: as("09:00"),
         sugestao: { inicio: as("10:00"), termino: as("12:00") },
       },
     ]);
