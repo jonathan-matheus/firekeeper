@@ -5,13 +5,15 @@ import { useState, type ReactNode } from "react";
 import { Alternador } from "@/components/alternador";
 import { Aviso } from "@/components/aviso";
 import { BlocoSemana } from "@/components/bloco-semana";
-import { Botao } from "@/components/botao";
+import { Botao, BotaoLink } from "@/components/botao";
 import { BotaoIcone } from "@/components/botao-icone";
 import { Campo, CampoData, CampoEscolha, CampoTexto } from "@/components/campo";
+import { CartaoLink } from "@/components/cartao-link";
 import { Chave } from "@/components/chave";
 import { DiasDaSemana } from "@/components/dias-da-semana";
 import { Escolha } from "@/components/escolha";
 import { Estado } from "@/components/estado";
+import { Etiqueta } from "@/components/etiqueta";
 import { Folha } from "@/components/folha";
 import { LinhaChave } from "@/components/linha-chave";
 import { Marca } from "@/components/marca";
@@ -65,6 +67,12 @@ export function Mostruario() {
           </div>
         ))}
         <Botao icone="mais" className="self-start">Novo bloco</Botao>
+        <div className="flex max-w-[342px] items-center gap-(--espaco-12)">
+          <BotaoLink href="#" tipo="destaque" tamanho="grande" icone="video" className="shrink">
+            Entrar no Google Meet
+          </BotaoLink>
+          <BotaoLink href="#" tipo="destaque" tamanho="quadrado" icone="video" aria-label="Entrar" />
+        </div>
       </Secao>
 
       <Secao nome="Textos">
@@ -158,6 +166,20 @@ export function Mostruario() {
             <p className="texto-corpo-normal">Conteúdo da folha.</p>
           </Folha>
         )}
+      </Secao>
+
+      <Secao nome="Etiqueta e link">
+        <div className="flex max-w-[342px] flex-col gap-(--espaco-12)">
+          <div className={LINHA}>
+            <Etiqueta tipo="unica" />
+            <Etiqueta tipo="rotina" />
+            <Etiqueta tipo="compromisso" />
+          </div>
+          <CartaoLink
+            nome="Proposta em PDF"
+            link={{ url: "https://exemplo.com", texto: "exemplo.com/proposta.pdf", chamada: null }}
+          />
+        </div>
       </Secao>
 
       <Secao nome="Aviso">

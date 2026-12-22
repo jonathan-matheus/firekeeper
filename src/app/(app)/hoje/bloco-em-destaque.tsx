@@ -1,4 +1,6 @@
+import { BotaoLink } from "@/components/botao";
 import { Chama } from "@/components/marca";
+import { acharChamada } from "@/lib/links";
 import { escreverContagem, progresso } from "@/lib/linha-do-tempo";
 
 import { horaDe, LinkDoBloco, type BlocoDoDia } from "./bloco";
@@ -19,10 +21,10 @@ type Props = { bloco: BlocoDoDia; comecou: boolean; agora: Date };
 /** O bloco que está acontecendo, com o tempo que resta, ou A Única Coisa que vem. */
 export function BlocoEmDestaque({ bloco, comecou, agora }: Props) {
   const cores = CORES[bloco.unicaCoisa ? "unica" : bloco.tipo];
+  const chamada = acharChamada(bloco);
   return (
-    <LinkDoBloco
-      bloco={bloco}
-      className={`block rounded-cartao p-(--espaco-20) xl:p-(--espaco-24) ${cores.cartao}`}
+    <div
+      className={`relative rounded-cartao p-(--espaco-20) xl:p-(--espaco-24) ${cores.cartao}`}
     >
       <div className="flex items-center justify-between gap-(--espaco-12)">
         <p className="flex items-center gap-0.5 texto-rotulo-forte">
@@ -31,7 +33,9 @@ export function BlocoEmDestaque({ bloco, comecou, agora }: Props) {
         </p>
         <p className="texto-rotulo-normal">{`${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`}</p>
       </div>
-      <h2 className="mt-1 truncate texto-titulo-destaque">{bloco.titulo}</h2>
+      <h2 className="mt-1 truncate texto-titulo-destaque">
+        <LinkDoBloco bloco={bloco}>{bloco.titulo}</LinkDoBloco>
+      </h2>
       <p role="timer" className="mt-1 flex items-baseline gap-2.5">
         {/* Algarismos da mesma largura: o texto não treme a cada segundo. */}
         <span className="texto-relogio tabular-nums">
@@ -50,6 +54,20 @@ export function BlocoEmDestaque({ bloco, comecou, agora }: Props) {
           />
         </div>
       )}
-    </LinkDoBloco>
+      {chamada && (
+        <BotaoLink
+          href={chamada.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          // No cartão laranja, o botão laranja sumiria.
+          tipo={bloco.unicaCoisa ? "principal" : "destaque"}
+          tamanho="grande"
+          icone="video"
+          className="relative mt-(--espaco-16)"
+        >
+          {`Entrar no ${chamada.chamada}`}
+        </BotaoLink>
+      )}
+    </div>
   );
 }

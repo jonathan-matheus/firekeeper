@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro e a tela Hoje. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro, a tela Hoje e o detalhe do bloco. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -153,7 +153,17 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 - **Cartão em destaque:** o bloco que está acontecendo, com o tempo que resta. Se houver dois, vale A Única Coisa e, depois, o que começou por último. Sem nenhum, mostra quanto falta para A Única Coisa. Só ela é laranja: os outros usam a cor do tipo.
 - **O dia:** uma lista, no celular, sem repetir o bloco do cartão; uma linha do tempo por hora, no PC, da primeira à última hora ocupada.
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
-- **Ainda não entraram:** o detalhe do bloco (tocar abre a edição), o botão "Entrar", "Encerrar bloco" e os resultados, "Para onde isso leva" e "Funcionou?".
+- **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
+- **Ainda não entraram:** "Encerrar bloco" e os resultados, "Para onde isso leva" e "Funcionou?".
+
+## Detalhe do bloco
+
+Fica em `src/app/(app)/detalhe/` e abre pelo endereço, `?bloco=<id>`. Usa os blocos que a tela de trás já carregou, sem outra chamada à API.
+
+- **Links:** as contas ficam em `src/lib/links.ts`, com testes. Um endereço no meio da descrição vira link. Sozinho numa linha, ou como `Nome: endereço`, vira um cartão. Só valem endereços `http` e `https`.
+- **Sem `https://`:** no meio do texto, só conta com `www.` ou com uma barra depois do domínio (`exemplo.com/aula`), para não confundir com o fim de uma frase.
+- **Videochamada:** Google Meet, Zoom, Microsoft Teams, Jitsi Meet e Webex. Vale a do campo "Link ou local" ou, sem ela, a primeira da descrição.
+- **Ainda não entraram:** o resultado do bloco e o objetivo da semana.
 
 ## Tela de cadastro
 
@@ -210,7 +220,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 Fica na página **Design system** do arquivo do Penpot, criada em 21/12/2026.
 
 - **Tokens** (conjunto `firekeeper`): `cor.*`, `texto.*` (13 estilos), `canto.*`, `espaco.*`, `borda.*` e `tamanho.*`. No código, eles ficam em `src/app/globals.css`, com os mesmos nomes; os de texto viram classes (`texto.titulo.tela` é `texto-titulo-tela`).
-- **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC, Marca (logo, nas versões clara e escura), Alternador, Dia da semana, Time box, Linha com chave, Escolha, Botão com ícone e Folha.
+- **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC, Marca (logo, nas versões clara e escura), Alternador, Dia da semana, Time box, Linha com chave, Escolha, Botão com ícone e Folha. No código há também a Etiqueta e o Cartão de link, tirados da tela do detalhe.
 - **No código:** os componentes ficam em `src/components/`, e http://localhost:3200/design-system mostra todos juntos, para comparar com o Penpot (só no desenvolvimento).
 - **Regra:** tela nova usa só tokens e componentes. Se faltar algo, ele é criado primeiro no design system.
 - **Ainda sem componente** (usam só os tokens): linhas de lista.

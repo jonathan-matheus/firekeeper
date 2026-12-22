@@ -1,4 +1,7 @@
+import { BotaoLink } from "@/components/botao";
 import { Estado } from "@/components/estado";
+
+import { acharChamada } from "@/lib/links";
 
 import { horaDe, LinkDoBloco, nomeDoTipo, type BlocoDoDia } from "./bloco";
 
@@ -13,32 +16,46 @@ export function ListaDoDia({ dia, blocos, className }: Props) {
       : `${bloco.dia < dia ? "de ontem, " : ""}até ${horaDe(bloco.termino)}`;
   return (
     <ul className={`rounded-cartao bg-superficie px-(--espaco-16) ${className}`}>
-      {blocos.map((bloco) => (
-        <li
-          key={bloco.id}
-          className="border-b-(length:--borda-fina) border-linha last:border-b-0"
-        >
-          <LinkDoBloco bloco={bloco} className="flex h-[71px] items-center">
-            <span className="w-[46px] shrink-0 texto-rotulo-forte text-texto-apoio">
+      {blocos.map((bloco) => {
+        const chamada = bloco.dispensado ? null : acharChamada(bloco);
+        return (
+          <li
+            key={bloco.id}
+            className="relative flex h-[72px] items-center border-b-(length:--borda-fina) border-linha last:border-b-0"
+          >
+            <span className="w-[52px] shrink-0 texto-rotulo-forte text-texto-apoio">
               {horaDe(bloco.inicio)}
             </span>
-            <span className="min-w-0 flex-1 pr-(--espaco-12)">
-              <span
+            <div className="min-w-0 flex-1 pr-2.5">
+              <LinkDoBloco
+                bloco={bloco}
                 className={`block truncate texto-corpo-forte ${bloco.dispensado ? "text-texto-apoio" : ""}`}
               >
                 {bloco.titulo}
-              </span>
-              <span
-                className={`block truncate texto-legenda-normal ${bloco.unicaCoisa && !bloco.dispensado ? "text-destaque-texto" : "text-texto-apoio"}`}
+              </LinkDoBloco>
+              <p
+                className={`truncate texto-legenda-normal ${bloco.unicaCoisa && !bloco.dispensado ? "text-destaque-texto" : "text-texto-apoio"}`}
               >
-                {`${nomeDoTipo(bloco)} · ${quando(bloco)}`}
-              </span>
-            </span>
+                {`${nomeDoTipo(bloco)} · ${chamada?.chamada ?? quando(bloco)}`}
+              </p>
+            </div>
+            {chamada && (
+              <BotaoLink
+                href={chamada.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Entrar no ${chamada.chamada}: ${bloco.titulo}`}
+                tipo="destaque"
+                tamanho="quadrado"
+                icone="video"
+                className="relative mr-2.5"
+              />
+            )}
             {/* Dispensado não espera resultado. */}
             {!bloco.dispensado && <Estado estado="pendente" />}
-          </LinkDoBloco>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

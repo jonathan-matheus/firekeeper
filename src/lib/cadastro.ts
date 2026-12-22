@@ -12,6 +12,7 @@ import {
   maiuscula,
   noFuso,
 } from "@/lib/horario";
+import { lerLink } from "@/lib/links";
 import type { ConflitoUnica } from "@/lib/rotinas";
 
 /** Os campos como aparecem na tela. Rotina e compromisso usam o mesmo formulário. */
@@ -177,8 +178,7 @@ export const lerPessoas = (texto: string) =>
     .filter(Boolean);
 
 /** Diz se o texto é um endereço da internet, com ou sem "https://". */
-export const pareceLink = (texto: string) =>
-  /^(https?:\/\/\S+|[\w-]+(\.[\w-]+)+([/?#]\S*)?)$/i.test(texto.trim());
+export const pareceLink = (texto: string) => lerLink(texto) !== null;
 
 /** "7h às 8h" */
 export const escreverPeriodo = ({ inicio, termino }: Pick<Bloco, "inicio" | "termino">) =>

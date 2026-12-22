@@ -1,4 +1,6 @@
+import { BotaoLink } from "@/components/botao";
 import { noFuso } from "@/lib/horario";
+import { acharChamada } from "@/lib/links";
 import { minutosNoDia, posicionar } from "@/lib/linha-do-tempo";
 
 import { horaDe, LinkDoBloco, nomeDoTipo, type BlocoDoDia } from "./bloco";
@@ -51,7 +53,7 @@ export function LinhaDoTempo({ dia, blocos, agora, className }: Props) {
                 width: `calc(${100 / colunas}% - ${coluna ? 2 : 0}px)`,
               }}
             >
-              <Bloco bloco={bloco} duracao={duracao} />
+              <Bloco bloco={bloco} duracao={duracao} dividido={colunas > 1} />
             </li>
           ))}
         </ul>
@@ -72,26 +74,51 @@ export function LinhaDoTempo({ dia, blocos, agora, className }: Props) {
   );
 }
 
-function Bloco({ bloco, duracao }: { bloco: BlocoDoDia; duracao: number }) {
+type PropsBloco = {
+  bloco: BlocoDoDia;
+  duracao: number;
+  /** Divide a largura com outro bloco do mesmo horário. */
+  dividido: boolean;
+};
+
+function Bloco({ bloco, duracao, dividido }: PropsBloco) {
   const cores = CORES[bloco.dispensado ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo];
   const destaque = bloco.unicaCoisa && !bloco.dispensado;
   const horario = `${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`;
   const apoio = `${nomeDoTipo(bloco)} · ${bloco.dispensado ? "dispensada" : horario}`;
   // Num bloco curto, tudo fica numa linha só.
   const curto = duracao < 55;
+  const chamada = bloco.dispensado ? null : acharChamada(bloco);
   return (
-    <LinkDoBloco
-      bloco={bloco}
-      className={`flex h-full overflow-hidden rounded-medio px-[18px] ${curto ? "items-center gap-(--espaco-8)" : `flex-col ${destaque ? "gap-1 pt-2" : "pt-1.5"}`} ${cores.caixa}`}
+    <div
+      className={`relative flex h-full items-center overflow-hidden rounded-medio pl-[18px] ${chamada ? (curto ? "pr-0" : "pr-3.5") : "pr-[18px]"} ${cores.caixa}`}
     >
-      <span
-        className={`max-w-full shrink-0 truncate ${curto ? "texto-rotulo-forte" : destaque ? "texto-titulo-secao" : "texto-corpo-forte"}`}
+      <div
+        className={`flex min-w-0 flex-1 ${curto ? "items-center gap-(--espaco-8)" : `flex-col self-start ${destaque ? "gap-1 pt-2" : "pt-1.5"}`}`}
       >
-        {bloco.titulo}
-      </span>
-      <span className={`min-w-0 truncate texto-legenda-normal ${cores.apoio}`}>
-        {apoio}
-      </span>
-    </LinkDoBloco>
+        <LinkDoBloco
+          bloco={bloco}
+          className={`max-w-full shrink-0 truncate ${curto ? "texto-rotulo-forte" : destaque ? "texto-titulo-secao" : "texto-corpo-forte"}`}
+        >
+          {bloco.titulo}
+        </LinkDoBloco>
+        <span className={`min-w-0 truncate texto-legenda-normal ${cores.apoio}`}>{apoio}</span>
+      </div>
+      {chamada && (
+        <BotaoLink
+          href={chamada.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Entrar no ${chamada.chamada}: ${bloco.titulo}`}
+          // No bloco laranja, o botão laranja sumiria.
+          tipo={destaque ? "principal" : "destaque"}
+          tamanho="pequeno"
+          icone="video"
+          className="relative ml-(--espaco-8) max-h-full"
+        >
+          {!dividido && "Entrar"}
+        </BotaoLink>
+      )}
+    </div>
   );
 }
