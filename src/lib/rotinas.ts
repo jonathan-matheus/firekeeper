@@ -173,6 +173,8 @@ export async function ajustarHoje(
         descricao,
         ...periodoLocal(hoje, inicio, termino),
         ajustado: true,
+        // Escolher outro horário encerra a mudança feita por um conflito.
+        ...((mudancas.inicio || mudancas.termino) && { movidoDe: null }),
       })
       .where(doBloco)
       .returning(COLUNAS_BLOCO);

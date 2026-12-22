@@ -158,6 +158,16 @@ export const blocos = pgTable(
     unicaCoisa: boolean("unica_coisa").notNull().default(false),
     // Mudado só neste dia: a geração não desfaz a mudança.
     ajustado: boolean("ajustado").notNull().default(false),
+    // As três saídas de um conflito com um compromisso. O início de antes de
+    // mover, para poder desfazer: a duração não muda.
+    movidoDe: momento("movido_de"),
+    // Não será feito neste dia, e isso não conta como falha.
+    dispensado: boolean("dispensado").notNull().default(false),
+    // Os compromissos que podem ficar em cima dele. Um novo volta a avisar.
+    mantidoCom: uuid("mantido_com")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     criadoEm: momento("criado_em").notNull().defaultNow(),
   },
   (t) => [
