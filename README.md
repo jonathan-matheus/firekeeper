@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos e a API de rotinas. As telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos e as APIs de rotinas e de compromissos. As telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -99,14 +99,22 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `GET /api/rotinas/<id>` | Mostra uma rotina. 200 ou 404 |
 | `PATCH /api/rotinas/<id>` | Edita, com `vale`: `"hoje_em_diante"` ou `"so_hoje"`. 200, 400, 404 ou 409 |
 | `DELETE /api/rotinas/<id>` | Exclui a rotina e os blocos que ainda não terminaram. 204 ou 404 |
+| `POST /api/compromissos` | Cria um compromisso. 201 ou 400 |
+| `GET /api/compromissos/<id>` | Mostra um compromisso. 200 ou 404 |
+| `PATCH /api/compromissos/<id>` | Edita ou remarca. 200, 400, 404 ou 409 |
+| `DELETE /api/compromissos/<id>` | Exclui o compromisso e o bloco que ainda não terminou. 204 ou 404 |
 
-As rotas com dados respondem 401 sem sessão. A rotina de outro usuário responde 404, como se não existisse.
+As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
 **Campos da rotina:** `titulo`, `descricao`, `diasSemana` e `diasUnicaCoisa` (de 0, domingo, a 6, sábado), `inicio` e `termino` (`"07:30"`) e `lembrete`. Para criar, são obrigatórios o título, os dias e os horários. Na edição, vão só os que mudam.
 
 - **"De hoje em diante"** devolve `{ rotina }`. O que já terminou não muda.
 - **"Só hoje"** aceita título, descrição e horários, e devolve `{ bloco }`. Responde 409 `sem_bloco_hoje` se a rotina não cair hoje, ou `bloco_terminado` se o bloco de hoje já tiver acabado.
 - **A Única Coisa:** se outra rotina já for a única em algum dos dias, a resposta é 409 `unica_coisa_ocupada`, com `conflitos: [{ id, titulo, dias }]`, e nada é salvo. Para trocar, repita o pedido com `trocarUnicaCoisa: true`: a outra deixa de ser a única só nesses dias.
+
+**Campos do compromisso:** `titulo`, `descricao`, `dia` (`"2026-12-23"`), `inicio` e `termino` (`"15:00"`), `local` (um endereço ou um link), `pessoas` (lista de nomes) e `lembrete`. Para criar, são obrigatórios o título, o dia e os horários. Na edição, vão só os que mudam. Não há uma lista de compromissos: eles vão aparecer na agenda do dia e da semana.
+
+- **Compromisso que já terminou** só pode ser remarcado, para um horário que ainda não passou: o bloco antigo fica no histórico. Outra mudança responde 409 `compromisso_terminado`.
 
 ## Rotinas, compromissos e blocos
 
@@ -116,7 +124,7 @@ As rotas com dados respondem 401 sem sessão. A rotina de outro usuário respond
 - **Bloco que já terminou nunca muda.** O que ainda não terminou acompanha a origem, a não ser que tenha sido ajustado só naquele dia (`ajustado`). Mesmo ajustado, ele acompanha A Única Coisa da rotina.
 - **`vale_desde`:** uma rotina não gera blocos que terminaram antes desse momento. Toda mudança passa por `src/lib/rotinas.ts`, que antes gera os dias passados que não foram abertos e depois atualiza os futuros já gerados.
 - **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
-- **Depois da meia-noite:** se o término da rotina for menor que o início, ela termina no dia seguinte, e o bloco pertence ao dia em que começa.
+- **Depois da meia-noite:** se o término for menor que o início, a rotina ou o compromisso termina no dia seguinte, e o bloco pertence ao dia em que começa.
 
 ## Contas e sessões
 
@@ -149,7 +157,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 
 - `src/app/`: páginas do Next.js. As rotas da API ficam em `src/app/api/`.
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
-- `src/lib/`: contas, sessões, login, rotinas e blocos. Os testes ficam em `__tests__/`.
+- `src/lib/`: contas, sessões, login, rotinas, compromissos e blocos. Os testes ficam em `__tests__/`.
 - `scripts/conta.ts`: o comando de contas.
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
