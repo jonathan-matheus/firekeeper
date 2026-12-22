@@ -1,4 +1,8 @@
+import { Suspense } from "react";
+
 import { MenuPc, NavegacaoCelular } from "@/components/navegacao";
+
+import { Cadastro } from "./cadastro/cadastro";
 
 // A moldura das telas de quem já entrou. Ela não confere a sessão: um layout não
 // é refeito a cada navegação, então cada página chama exigirUsuario().
@@ -11,6 +15,10 @@ export default function LayoutDoApp({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <NavegacaoCelular className="fixed inset-x-0 bottom-0 z-10 lg:hidden" />
+      {/* O cadastro abre por cima de qualquer tela, conforme o endereço. */}
+      <Suspense>
+        <Cadastro />
+      </Suspense>
     </div>
   );
 }
