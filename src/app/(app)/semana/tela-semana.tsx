@@ -12,6 +12,7 @@ import { useAvisos } from "../avisos";
 import { BotaoNovo } from "../cadastro/botao-novo";
 import { FolhaConflito } from "../conflito/folha-conflito";
 import { Detalhe } from "../detalhe/detalhe";
+import { Encerrar } from "../encerrar/encerrar";
 import type { BlocoDoDia } from "../hoje/bloco";
 import { useAgora } from "../use-agora";
 import { AvisoConflito } from "./aviso-conflito";
@@ -113,7 +114,8 @@ export function TelaSemana({ agenda, carregadaEm }: Props) {
           aoEscolher={escolher}
         />
       )}
-      <Detalhe blocos={blocos} />
+      <Detalhe blocos={blocos} hoje={hoje} agora={agora} />
+      <Encerrar blocos={blocos} hoje={hoje} tela="Semana" />
       <FolhaConflito conflitos={conflitos} blocos={blocos} />
     </div>
   );

@@ -1,5 +1,6 @@
 import { diaCurto, escreverDia } from "@/lib/horario";
 import type { SemanaMontada } from "@/lib/linha-do-tempo";
+import { escreverLiberado } from "@/lib/textos-resultado";
 
 import type { BlocoDoDia } from "../hoje/bloco";
 
@@ -51,7 +52,7 @@ export function Miniatura({ dias, de, ate, hoje, escolhido, emConflito, aoEscolh
                   }}
                 >
                   <span
-                    className={`block h-full rounded-pequeno ${emConflito.has(bloco.id) ? "inset-ring-2 inset-ring-destaque-texto" : ""} ${CORES[bloco.dispensado ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
+                    className={`block h-full rounded-pequeno ${emConflito.has(bloco.id) ? "inset-ring-2 inset-ring-destaque-texto" : ""} ${CORES[escreverLiberado(bloco) ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
                   />
                 </span>
               ))}

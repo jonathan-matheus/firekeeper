@@ -97,6 +97,7 @@ export function Mostruario() {
             aoMudar={setData}
           />
           <CampoTexto id="ds-texto" rotulo="Várias linhas" linhas={2} defaultValue="Texto do campo" />
+          <CampoTexto id="ds-pergunta" rotulo="Pergunta" tipoDoRotulo="pergunta" defaultValue="Texto do campo" />
         </div>
       </Secao>
 
@@ -160,6 +161,7 @@ export function Mostruario() {
         <div className="flex max-w-[342px] flex-col items-start gap-(--espaco-12)">
           <Escolha sugerida titulo="Mover a proposta" apoio="Quinta, das 10h às 12h" />
           <Escolha titulo="Manter os dois" apoio="Os horários ficam sobrepostos" />
+          <Escolha estado="feito" titulo="Feito" apoio="Terminei dentro do tempo" />
           <Botao tipo="secundario" onClick={() => setFolha(true)}>Abrir a folha</Botao>
         </div>
         {folha && (

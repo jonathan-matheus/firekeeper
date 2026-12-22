@@ -17,6 +17,7 @@ const bloco = (titulo: string, inicio: string, termino: string, resto = {}) => (
   termino: as(termino),
   unicaCoisa: false,
   dispensado: false,
+  resultado: null as string | null,
   ...resto,
 });
 
@@ -32,6 +33,10 @@ describe("acharDestaque", () => {
   it("mostra o que está acontecendo, do início até antes do término", () => {
     expect(quem([ler, unica], "08:00")).toEqual(["Ler", true]);
     expect(quem([ler, unica], "09:00")).toEqual(["Proposta", true]);
+  });
+  it("passa para o próximo quando o bloco já foi encerrado", () => {
+    expect(quem([{ ...unica, resultado: "feito" }, dentista], "09:40")).toEqual(["Dentista", true]);
+    expect(quem([{ ...unica, resultado: "feito" }], "08:00")).toBeNull();
   });
   it("com dois ao mesmo tempo, prefere A Única Coisa e depois o mais recente", () => {
     expect(quem([unica, dentista], "09:40")).toEqual(["Proposta", true]);

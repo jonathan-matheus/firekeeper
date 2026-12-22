@@ -4,14 +4,19 @@
 import { noFuso } from "@/lib/horario";
 
 type Horario = { inicio: Date; termino: Date };
-type ParaDestaque = Horario & { unicaCoisa: boolean; dispensado: boolean };
+type ParaDestaque = Horario & {
+  unicaCoisa: boolean;
+  dispensado: boolean;
+  resultado?: string | null;
+};
 
 /**
  * O bloco que está acontecendo. Se houver mais de um, vale A Única Coisa e,
  * depois, o que começou por último. Sem nenhum, A Única Coisa que ainda vem.
+ * O que já foi encerrado sai do destaque, mesmo antes do término.
  */
 export function acharDestaque<Bloco extends ParaDestaque>(blocos: Bloco[], agora: Date) {
-  const valem = blocos.filter((b) => !b.dispensado && b.termino > agora);
+  const valem = blocos.filter((b) => !b.dispensado && !b.resultado && b.termino > agora);
   const [atual] = valem
     .filter((b) => b.inicio <= agora)
     .sort(

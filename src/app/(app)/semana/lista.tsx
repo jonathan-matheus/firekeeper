@@ -1,4 +1,5 @@
 import { diaCurto, escreverDia } from "@/lib/horario";
+import { escreverLiberado } from "@/lib/textos-resultado";
 
 import { horaDe, LinkDoBloco, type BlocoDoDia } from "../hoje/bloco";
 
@@ -26,21 +27,20 @@ export function ListaDaSemana({ dia, hoje, blocos }: Props) {
             >
               <span
                 aria-hidden="true"
-                className={`h-[30px] w-1.5 shrink-0 rounded-circulo ${bloco.dispensado ? "bg-borda" : CORES[bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
+                className={`h-[30px] w-1.5 shrink-0 rounded-circulo ${escreverLiberado(bloco) ? "bg-borda" : CORES[bloco.unicaCoisa ? "unica" : bloco.tipo]}`}
               />
               <span className="ml-2.5 w-[52px] shrink-0 texto-rotulo-forte text-texto-apoio">
                 {horaDe(bloco.inicio)}
               </span>
               <LinkDoBloco
                 bloco={bloco}
-                className={`min-w-0 flex-1 truncate texto-corpo-forte ${bloco.dispensado ? "text-texto-apoio" : ""}`}
+                className={`min-w-0 flex-1 truncate texto-corpo-forte ${escreverLiberado(bloco) ? "text-texto-apoio" : ""}`}
               >
                 {bloco.titulo}
               </LinkDoBloco>
               <span className="ml-2.5 min-w-[58px] shrink-0 texto-legenda-normal text-texto-apoio">
-                {bloco.dispensado
-                  ? "Dispensada"
-                  : `${bloco.dia < dia ? "de ontem, " : ""}até ${horaDe(bloco.termino)}`}
+                {escreverLiberado(bloco) ??
+                  `${bloco.dia < dia ? "de ontem, " : ""}até ${horaDe(bloco.termino)}`}
               </span>
             </li>
           ))}

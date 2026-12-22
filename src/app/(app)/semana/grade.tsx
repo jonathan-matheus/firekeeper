@@ -1,6 +1,7 @@
 import { BlocoSemana } from "@/components/bloco-semana";
 import { diaCurto } from "@/lib/horario";
 import { minutosNoDia, type SemanaMontada } from "@/lib/linha-do-tempo";
+import { escreverLiberado } from "@/lib/textos-resultado";
 
 import { horaDe, type BlocoDoDia } from "../hoje/bloco";
 import { useEndereco } from "../use-endereco";
@@ -74,12 +75,11 @@ export function Grade({ dias, de, ate, hoje, agora, emConflito, className }: Pro
                     <BlocoSemana
                       href={endereco({ bloco: bloco.id })}
                       scroll={false}
-                      tipo={bloco.dispensado ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo}
+                      tipo={escreverLiberado(bloco) ? "dispensado" : bloco.unicaCoisa ? "unica" : bloco.tipo}
                       titulo={bloco.titulo}
                       horario={
-                        bloco.dispensado
-                          ? "Dispensada"
-                          : `${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`
+                        escreverLiberado(bloco) ??
+                        `${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`
                       }
                       altura={duracao < 55 ? "baixa" : duracao < 90 || sobreposicao ? "normal" : "alta"}
                       textoNoFim={sobreposicao === "embaixo_texto_no_fim"}

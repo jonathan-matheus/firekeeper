@@ -6,6 +6,7 @@ import { acharDestaque } from "@/lib/linha-do-tempo";
 
 import { BotaoNovo } from "../cadastro/botao-novo";
 import { Detalhe } from "../detalhe/detalhe";
+import { Encerrar } from "../encerrar/encerrar";
 import { useAgora } from "../use-agora";
 import type { BlocoDoDia } from "./bloco";
 import { BlocoEmDestaque } from "./bloco-em-destaque";
@@ -45,7 +46,8 @@ export function TelaHoje({ dia, blocos, carregadaEm }: Props) {
           <LinhaDoTempo dia={dia} blocos={blocos} agora={agora} className="max-lg:hidden" />
         )}
       </div>
-      <Detalhe blocos={blocos} />
+      <Detalhe blocos={blocos} hoje={dia} agora={agora} />
+      <Encerrar blocos={blocos} hoje={dia} tela="Hoje" />
     </div>
   );
 }

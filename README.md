@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos e dos resultados, a tela de cadastro, a tela Hoje, o detalhe do bloco e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos e dos resultados, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -165,7 +165,8 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 - **O dia:** uma lista, no celular, sem repetir o bloco do cartão; uma linha do tempo por hora, no PC, da primeira à última hora ocupada.
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
-- **Ainda não entraram:** "Encerrar bloco" e os resultados, "Para onde isso leva" e "Funcionou?".
+- **Resultados:** o bloco encerrado sai do cartão e mostra o resultado na lista e na linha do tempo. O remarcado e o cancelado ficam apagados, como o dispensado.
+- **Ainda não entraram:** "Para onde isso leva" e "Funcionou?".
 
 ## Tela Semana
 
@@ -177,7 +178,8 @@ Fica em `src/app/(app)/semana/` e usa as posições de `src/lib/linha-do-tempo.t
 - **Depois da meia-noite:** o bloco continua no dia seguinte, mas só conta uma vez nos totais.
 - **Conflito:** um aviso fixo, um por vez, abre a folha com as três saídas (`?conflito=<id do bloco>`, em `src/app/(app)/conflito/`). Depois, o aviso com "Desfazer" fica 10 segundos.
 - **Blocos no mesmo horário:** o compromisso fica por cima da rotina se o nome dela continuar à vista. Se não, ficam lado a lado.
-- **Ainda não entraram:** os resultados e os feriados.
+- **Resultados:** só o remarcado e o cancelado aparecem na semana, apagados, porque deixam o horário livre. Os outros ficam no detalhe.
+- **Ainda não entraram:** os feriados.
 
 Os avisos com "Desfazer" passam todos por `useAvisos()` (`src/app/(app)/avisos.tsx`), um por vez.
 
@@ -188,7 +190,17 @@ Fica em `src/app/(app)/detalhe/` e abre pelo endereço, `?bloco=<id>`. Usa os bl
 - **Links:** as contas ficam em `src/lib/links.ts`, com testes. Um endereço no meio da descrição vira link. Sozinho numa linha, ou como `Nome: endereço`, vira um cartão. Só valem endereços `http` e `https`.
 - **Sem `https://`:** no meio do texto, só conta com `www.` ou com uma barra depois do domínio (`exemplo.com/aula`), para não confundir com o fim de uma frase.
 - **Videochamada:** Google Meet, Zoom, Microsoft Teams, Jitsi Meet e Webex. Vale a do campo "Link ou local" ou, sem ela, a primeira da descrição.
-- **Ainda não entraram:** o resultado do bloco e o objetivo da semana.
+- **Resultado:** mostra o motivo e a ação combinada. O botão é "Encerrar bloco" durante o horário, "Marcar resultado" fora dele e "Mudar resultado" depois.
+- **Ainda não entrou:** o objetivo da semana.
+
+## Tela de encerrar
+
+Fica em `src/app/(app)/encerrar/` e abre pelo endereço, `?encerrar=<id do bloco>`, na tela Hoje e na Semana. Os textos e as escolhas de cada bloco ficam em `src/lib/textos-resultado.ts`, com testes.
+
+- **Escolhas:** só as que a API aceita. De amanhã em diante, um compromisso só pode ser remarcado ou cancelado, e uma rotina não tem o que marcar.
+- **Motivo e ação:** a folha não fecha com um clique fora, para ninguém perder o que digitou. Ao mudar um resultado, os textos de antes já vêm preenchidos.
+- **"Remarcado"** registra o resultado e abre a edição do compromisso na nova data (`?compromisso=<id>&remarcar=sim`). Fechar sem salvar mantém o resultado, sem criar outro bloco.
+- **No fim:** "A seguir" mostra o próximo bloco de hoje, ou a folha diz quando vai perguntar se a ação funcionou.
 
 ## Tela de cadastro
 

@@ -24,6 +24,10 @@ export function escreverHora(hora: string): string {
   return `${Number(h)}h${m === "00" ? "" : m}`;
 }
 
+/** "às 9h", mas "à 1h" e "à 0h30". */
+export const asHoras = (hora: string) =>
+  `${/^0[01]:/.test(hora) ? "à" : "às"} ${escreverHora(hora)}`;
+
 /** Quanto dura, em texto. Término menor que o início é no dia seguinte. */
 export function escreverDuracao(inicio: string, termino: string): string {
   const minutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3));

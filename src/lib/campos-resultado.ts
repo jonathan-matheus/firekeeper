@@ -39,7 +39,7 @@ export type CamposResultado = {
   falha: { motivo: Motivo; motivoTexto: string; acao: string } | null;
 };
 
-const FRASE_MAXIMA = 280;
+export const FRASE_MAXIMA = 280;
 
 const umDe = <T extends string>(lista: readonly T[], valor: unknown) =>
   lista.find((item) => item === valor);
