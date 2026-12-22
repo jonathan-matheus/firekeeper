@@ -1,3 +1,78 @@
+# Firekeeper
+
+App web para planejar a rotina, registrar o que aconteceu e melhorar a partir disso. O `README.md` tem os conceitos, as regras do produto e as telas: leia antes de criar uma função nova.
+
+Escreva em português: código (nomes de funções, variáveis e tabelas), comentários, documentação, textos da tela e commits. Os comentários explicam o porquê, não o que a linha faz.
+
+## Comandos
+
+O app, os testes e os comandos rodam no Docker. Comece com `docker compose up -d` (app em http://localhost:3200). No PC, o Node serve para o editor e o Husky: rode `nvm use` antes, que lê a versão do `.nvmrc` (a mesma linha do container).
+
+| Para | Comando |
+|---|---|
+| Acompanhar o app | `docker compose logs -f app` |
+| Testes | `docker compose exec app npm test` |
+| Um teste só | `docker compose exec app npm test -- <parte do nome do arquivo>` |
+| Lint | `docker compose exec app npm run lint` |
+| Tipos | `docker compose exec app npm run typecheck` |
+| Build | `docker compose exec app npm run build` |
+| Gerar migração, depois de mudar `src/db/schema.ts` | `docker compose exec app npm run db:generate -- --name <nome>` |
+| Aplicar migração | `docker compose exec app npm run db:migrate` |
+| Criar conta | `docker compose exec app npm run conta criar <e-mail>` |
+| Ativar o hook de pré-commit, uma vez por clone (roda no PC, não no container) | `npm run prepare` |
+| Trocar senha | `docker compose exec app npm run conta senha <e-mail>` |
+
+- O comando `conta` pede a senha num terminal interativo: quem roda é o usuário.
+- Sem terminal interativo, use `docker compose exec -T`.
+- Instale pacotes pelo container, com versão exata: `docker compose exec app npm install --save-exact <pacote>`.
+
+## API First
+
+Toda função nasce como rota da API, e a tela só consome. Não use Server Actions.
+
+1. **Regra**, em `src/lib/`: recebe o banco como parâmetro e não conhece HTTP, cookie nem tela.
+2. **Rota**, em `src/app/api/`: só traduz HTTP para a regra e de volta.
+3. **Tela**, em `src/app/` e `src/components/`: chama a rota com `fetch`. Para a primeira carga, uma página pode ler direto de `src/lib/`, sem regra própria.
+
+- **Erros:** sempre com `erroDaApi(status, codigo, mensagem)`. O detalhe técnico fica só no log do servidor.
+- **Corpo do pedido:** leia com `lerJson()`, que também barra formulários de outros sites. Valide cada campo.
+
+## Segurança dos dados
+
+- **Todo dado pertence a um usuário.** Tabela nova leva `usuario_id` com `onDelete: "cascade"`, e toda consulta, inclusive de alteração e exclusão, filtra por ele.
+- **Rota com dados** usa `comUsuario()`, e **página com dados** chama `exigirUsuario()`. O `src/proxy.ts` só vê se o cookie existe: sozinho, não protege nada.
+- O id do usuário vem da sessão, nunca do pedido.
+- Senhas, tokens e o `.env` não aparecem em log, resposta, commit nem argumento de comando.
+
+## Banco
+
+- Mude as tabelas em `src/db/schema.ts` e gere a migração. Não edite uma migração já aplicada: crie outra.
+- Datas são gravadas com fuso (`withTimezone`). O fuso do usuário é America/Maceio.
+- Durante a montagem de uma página, o Next recusa `new Date()`: na consulta, use o `now()` do banco.
+
+## Testes
+
+- Só testes comuns, com Vitest, nas regras e nas rotas. Sem testes de interface gráfica por enquanto.
+- Ficam em `__tests__/`, ao lado do código, com o nome `*.test.ts`. O teste da rota chama a função dela (`GET`, `POST`…) com um `NextRequest`.
+- Usam um PostgreSQL de verdade, num banco separado que é recriado a cada execução. Não simule o banco para testar consultas.
+- Toda rota com dados tem um teste provando que um usuário não vê nem altera os dados de outro.
+
+## Telas
+
+- O desenho vem do Penpot. Use só os tokens e componentes do design system, que viram variáveis CSS com os mesmos nomes (`cor.fundo` é `--cor-fundo`). Se faltar algo, avise antes de inventar.
+- Toda tela funciona no celular e no PC.
+
+## Armadilhas
+
+- Os arquivos usados por `scripts/conta.ts` (`src/db/`, `src/lib/contas.ts` e `src/lib/senha.ts`) rodam direto no Node, sem o Next: entre eles, importe com caminho relativo e extensão `.ts`, sem `@/`.
+
+## Antes de terminar
+
+- Testes, lint, tipos e build passando.
+- `README.md` atualizado, se mudou uma rota, um comando ou uma regra.
+- O hook de pré-commit (Husky) roda o lint e todos os testes, com o app no ar. Se ele cancelar o commit, corrija a causa: não pule com `--no-verify`.
+- Commit e push só quando o usuário pedir. Commits pequenos, um assunto por vez.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
