@@ -50,6 +50,7 @@ it("mostra o dia pedido, com os dados do bloco", async () => {
     hoje: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
     de: DIA,
     ate: DIA,
+    vespera: [],
     dias: [
       {
         dia: DIA,

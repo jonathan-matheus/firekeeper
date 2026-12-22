@@ -1,12 +1,12 @@
 // A agenda de um dia ou de uma semana, com os blocos gerados na hora.
 
-import { and, asc, between, eq, sql } from "drizzle-orm";
+import { and, asc, between, eq, gt, sql, type SQL } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO } from "@/lib/blocos";
 import { acharConflitos } from "@/lib/conflitos";
-import { FUSO, instante, somarDias } from "@/lib/fuso";
+import { FUSO, instante, momentoLocal, somarDias } from "@/lib/fuso";
 
 type Pedido = {
   /** Como "2026-12-22". Sem ele, vale hoje. */
@@ -38,13 +38,19 @@ export async function verAgenda(
   if (distante) return { situacao: "distante" as const };
 
   const ate = semana ? somarDias(de, 6) : de;
-  // Também gera os blocos do período.
+  // Também gera os blocos do período e os da véspera.
   const conflitos = await acharConflitos(db, usuarioId, { de, ate, agora });
-  const lista = await db
-    .select(COLUNAS_BLOCO)
-    .from(blocos)
-    .where(and(eq(blocos.usuarioId, usuarioId), between(blocos.dia, de, ate)))
-    .orderBy(asc(blocos.inicio), asc(blocos.termino), asc(blocos.id));
+  const ler = (quais: SQL | undefined) =>
+    db
+      .select(COLUNAS_BLOCO)
+      .from(blocos)
+      .where(and(eq(blocos.usuarioId, usuarioId), quais))
+      .orderBy(asc(blocos.inicio), asc(blocos.termino), asc(blocos.id));
+  const lista = await ler(between(blocos.dia, de, ate));
+  // Pertence ao dia em que começou, mas ainda ocupa a madrugada do primeiro dia.
+  const vespera = await ler(
+    and(eq(blocos.dia, somarDias(de, -1)), gt(blocos.termino, momentoLocal(de, "00:00"))),
+  );
 
   const dias = Array.from({ length: semana ? 7 : 1 }, (_, i) => {
     const doDia = lista.filter((b) => b.dia === somarDias(de, i));
@@ -62,5 +68,5 @@ export async function verAgenda(
     totais[b.unicaCoisa ? "unicaCoisa" : b.tipo] +=
       (b.termino.getTime() - b.inicio.getTime()) / 60_000;
   }
-  return { situacao: "ok" as const, agenda: { hoje, de, ate, dias, totais, conflitos } };
+  return { situacao: "ok" as const, agenda: { hoje, de, ate, vespera, dias, totais, conflitos } };
 }
