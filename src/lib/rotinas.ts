@@ -11,7 +11,7 @@ import { and, arrayOverlaps, asc, eq, ne, sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { blocos, rotinas } from "@/db/schema";
-import { gerarBlocos, travarAgenda, type Transacao } from "@/lib/blocos";
+import { COLUNAS_BLOCO, gerarBlocos, travarAgenda, type Transacao } from "@/lib/blocos";
 import type { CamposRotina } from "@/lib/campos-rotina";
 import { FUSO, horaLocal, instante, periodoLocal } from "@/lib/fuso";
 
@@ -175,16 +175,7 @@ export async function ajustarHoje(
         ajustado: true,
       })
       .where(doBloco)
-      .returning({
-        id: blocos.id,
-        rotinaId: blocos.rotinaId,
-        dia: blocos.dia,
-        inicio: blocos.inicio,
-        termino: blocos.termino,
-        titulo: blocos.titulo,
-        descricao: blocos.descricao,
-        unicaCoisa: blocos.unicaCoisa,
-      });
+      .returning(COLUNAS_BLOCO);
     return { situacao: "ajustado" as const, bloco };
   });
 }
