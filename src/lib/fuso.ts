@@ -2,8 +2,9 @@
 
 import { sql, type SQLWrapper } from "drizzle-orm";
 
-/** O fuso do usuário. Por enquanto, um só para o app todo. */
-export const FUSO = "America/Maceio";
+import { FUSO } from "@/lib/horario";
+
+export { FUSO };
 
 /** Soma dias a um dia como "2026-12-22". */
 export function somarDias(dia: string, quantos: number) {
