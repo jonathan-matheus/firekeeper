@@ -32,14 +32,25 @@ export async function lerJson(pedido: NextRequest): Promise<Record<string, unkno
  * Envolve uma rota que precisa de sessão. Toda rota com dados usa isto e filtra
  * pelo usuario.id recebido:
  *   export const GET = comUsuario(async (pedido, usuario) => ...)
+ * Numa rota com [id], o contexto do Next chega como terceiro parâmetro.
  */
-export function comUsuario(
-  rota: (pedido: NextRequest, usuario: Usuario) => Response | Promise<Response>,
+export function comUsuario<Contexto extends unknown[] = []>(
+  rota: (
+    pedido: NextRequest,
+    usuario: Usuario,
+    ...contexto: Contexto
+  ) => Response | Promise<Response>,
 ) {
-  return async (pedido: NextRequest): Promise<Response> => {
-    const token = pedido.cookies.get(COOKIE_SESSAO)?.value;
-    const usuario = token ? await usuarioDaSessao(db, token) : null;
-    if (!usuario) return erroDaApi(401, "sem_sessao", "Entre na sua conta.");
-    return rota(pedido, usuario);
+  return async (pedido: NextRequest, ...contexto: Contexto): Promise<Response> => {
+    try {
+      const token = pedido.cookies.get(COOKIE_SESSAO)?.value;
+      const usuario = token ? await usuarioDaSessao(db, token) : null;
+      if (!usuario) return erroDaApi(401, "sem_sessao", "Entre na sua conta.");
+      return await rota(pedido, usuario, ...contexto);
+    } catch (erro) {
+      // O detalhe fica só no log do servidor.
+      console.error("Falha na API:", erro);
+      return erroDaApi(500, "erro_interno", "Algo deu errado. Tente de novo daqui a pouco.");
+    }
   };
 }
