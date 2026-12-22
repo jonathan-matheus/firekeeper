@@ -44,6 +44,9 @@ export async function acharConflitos(
         dia: bloco.dia,
         blocoId: bloco.id,
         compromissoBlocoIds: compromissos.map((c) => c.id),
+        // Um compromisso da semana seguinte não está na lista de quem pediu esta.
+        titulos: compromissos.map((c) => c.titulo),
+        encontro: new Date(Math.max(bloco.inicio.getTime(), compromissos[0].inicio.getTime())),
         sugestao: sugerirHorario(bloco, ocupados, agora),
       };
     });

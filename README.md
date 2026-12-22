@@ -126,7 +126,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado não entra em nenhuma.
 - **Período:** a semana vai de segunda a domingo. Dá para ver qualquer dia passado e até um ano à frente.
 - **Horários dos blocos:** `inicio` e `termino` são momentos em UTC (`"2026-12-23T18:00:00.000Z"`), para a tela contar o tempo.
-- **`conflitos`:** cada rotina com um compromisso em cima, como `{ dia, blocoId, compromissoBlocoIds, sugestao }`. A `sugestao` é `{ inicio, termino }`, ou `null` se não houver horário livre no dia.
+- **`conflitos`:** cada rotina com um compromisso em cima, como `{ dia, blocoId, compromissoBlocoIds, titulos, encontro, sugestao }`. Os `titulos` são os dos compromissos, e `encontro` é quando o primeiro cai em cima da rotina. A `sugestao` é `{ inicio, termino }`, ou `null` se não houver horário livre no dia.
 
 **Conflitos:** só existem entre rotina e compromisso, e enquanto nenhum dos dois terminou. As saídas mexem só no bloco da rotina, naquele dia, e devolvem `{ bloco }`.
 
@@ -164,7 +164,11 @@ Fica em `src/app/(app)/semana/` e usa as posições de `src/lib/linha-do-tempo.t
 - **PC:** a grade dos sete dias, com a marca de agora e as horas de cada tipo. **Celular:** a semana em miniatura e a lista do dia escolhido.
 - **Horas mostradas:** das 7h às 19h, ou mais, se houver blocos fora disso.
 - **Depois da meia-noite:** o bloco continua no dia seguinte, mas só conta uma vez nos totais.
-- **Ainda não entraram:** o aviso de conflito, os resultados e os feriados.
+- **Conflito:** um aviso fixo, um por vez, abre a folha com as três saídas (`?conflito=<id do bloco>`, em `src/app/(app)/conflito/`). Depois, o aviso com "Desfazer" fica 10 segundos.
+- **Blocos no mesmo horário:** o compromisso fica por cima da rotina se o nome dela continuar à vista. Se não, ficam lado a lado.
+- **Ainda não entraram:** os resultados e os feriados.
+
+Os avisos com "Desfazer" passam todos por `useAvisos()` (`src/app/(app)/avisos.tsx`), um por vez.
 
 ## Detalhe do bloco
 

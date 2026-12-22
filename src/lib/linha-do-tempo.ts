@@ -102,15 +102,48 @@ export function posicionar<Bloco extends Horario>(blocos: Bloco[], dia: string) 
 // O que a semana sempre mostra, para a grade não mudar de tamanho a cada uma.
 const [PRIMEIRA_HORA, ULTIMA_HORA] = [7, 19];
 
+type Sobreposicao = "por_cima" | "embaixo" | "embaixo_texto_no_fim";
+
 export type SemanaMontada<Bloco> = {
-  dias: { dia: string; itens: ({ bloco: Bloco } & Posicao)[] }[];
+  dias: {
+    dia: string;
+    itens: ({ bloco: Bloco; sobreposicao: Sobreposicao | null } & Posicao)[];
+  }[];
   /** As horas inteiras, iguais nos sete dias. */
   de: number;
   ate: number;
 };
 
+// Quanto da rotina precisa sobrar à vista para o nome e o horário caberem.
+const SOBRA_MIN = 55;
+
+/**
+ * Um compromisso em cima de uma só rotina fica por cima dela, na largura toda,
+ * e o texto dela vai para a parte que sobra. Se não sobra espaço, ou se há mais
+ * blocos no mesmo horário, eles continuam lado a lado.
+ */
+function sobrepor<Item extends Posicao & { bloco: { tipo: string } }>(itens: Item[]) {
+  const fim = (i: Item) => i.inicio + i.duracao;
+  const vizinhos = (a: Item) =>
+    itens.filter((b) => b !== a && a.inicio < fim(b) && b.inicio < fim(a));
+  const novos = new Map<Item, Sobreposicao>();
+  for (const rotina of itens) {
+    const [outro, ...mais] = vizinhos(rotina);
+    if (!outro || mais.length || vizinhos(outro).length > 1) continue;
+    if (rotina.bloco.tipo !== "rotina" || outro.bloco.tipo !== "compromisso") continue;
+    const sobraNoFim = fim(rotina) - fim(outro) >= SOBRA_MIN;
+    if (!sobraNoFim && outro.inicio - rotina.inicio < SOBRA_MIN) continue;
+    novos.set(rotina, sobraNoFim ? "embaixo_texto_no_fim" : "embaixo");
+    novos.set(outro, "por_cima");
+  }
+  return itens.map((item) => {
+    const sobreposicao = novos.get(item) ?? null;
+    return { ...item, ...(sobreposicao && { coluna: 0, colunas: 1 }), sobreposicao };
+  });
+}
+
 /** Põe cada bloco no seu dia. O que passa da meia-noite continua no dia seguinte. */
-export function montarSemana<Bloco extends Horario & { dia: string }>(
+export function montarSemana<Bloco extends Horario & { dia: string; tipo: string }>(
   blocos: Bloco[],
   dias: string[],
 ): SemanaMontada<Bloco> {
@@ -122,7 +155,7 @@ export function montarSemana<Bloco extends Horario & { dia: string }>(
     ),
   }));
   return {
-    dias: montados.map(({ dia, itens }) => ({ dia, itens })),
+    dias: montados.map(({ dia, itens }) => ({ dia, itens: sobrepor(itens) })),
     de: Math.min(PRIMEIRA_HORA, ...montados.map((d) => d.de)),
     ate: Math.max(ULTIMA_HORA, ...montados.map((d) => d.ate)),
   };
