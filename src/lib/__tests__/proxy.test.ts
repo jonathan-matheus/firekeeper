@@ -20,12 +20,21 @@ describe("proxy", () => {
     expect(proxy(pedido("/", `${COOKIE_SESSAO}=x`)).headers.get("location")).toBeNull();
   });
 
-  it("só deixa de fora o login, a saúde e os arquivos do Next", () => {
+  it("só deixa de fora o login, a saúde, os arquivos do Next e os da instalação", () => {
     const vigia = (caminho: string) => new RegExp(`^${config.matcher[0]}$`).test(caminho);
-    for (const livre of ["/login", "/api/saude", "/api/sessao", "/_next/static/a.js", "/favicon.ico"]) {
+    for (const livre of [
+      "/login",
+      "/api/saude",
+      "/api/sessao",
+      "/_next/static/a.js",
+      "/favicon.ico",
+      "/apple-icon.png",
+      "/manifest.webmanifest",
+      "/icones/icone-192.png",
+    ]) {
       expect(vigia(livre), livre).toBe(false);
     }
-    for (const fechado of ["/", "/semana", "/login-falso", "/api/blocos", "/api/saude/x"]) {
+    for (const fechado of ["/", "/semana", "/login-falso", "/api/blocos", "/api/saude/x", "/icones", "/manifest.webmanifest/x"]) {
       expect(vigia(fechado), fechado).toBe(true);
     }
   });

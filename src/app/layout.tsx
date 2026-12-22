@@ -1,5 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+
+import { COR_FUNDO, DESCRICAO } from "@/lib/identidade";
+
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -9,8 +12,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Firekeeper",
-  description: "Planeje a rotina, registre o que aconteceu e melhore a partir disso.",
+  description: DESCRICAO,
 };
+
+// A barra do aparelho fica da cor da tela.
+export const viewport: Viewport = { themeColor: COR_FUNDO };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

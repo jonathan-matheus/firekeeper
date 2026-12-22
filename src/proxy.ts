@@ -15,6 +15,7 @@ export function proxy(pedido: NextRequest) {
 }
 
 export const config = {
-  // Tudo é bloqueado, menos o login (tela e API), o teste de saúde e os arquivos do Next.
-  matcher: ["/((?!login$|api/saude$|api/sessao$|_next/static/|_next/image$|favicon\\.ico$).*)"],
+  // Tudo é bloqueado, menos o login (tela e API), o teste de saúde, os arquivos do Next
+  // e os da instalação, que o aparelho busca sem o cookie.
+  matcher: ["/((?!login$|api/saude$|api/sessao$|_next/static/|_next/image$|favicon\\.ico$|apple-icon\\.png$|manifest\\.webmanifest$|icones/).*)"],
 };

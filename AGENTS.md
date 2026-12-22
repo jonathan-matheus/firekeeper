@@ -20,6 +20,7 @@ O app, os testes e os comandos rodam no Docker. Comece com `docker compose up -d
 | Aplicar migração | `docker compose exec app npm run db:migrate` |
 | Criar conta | `docker compose exec app npm run conta criar <e-mail>` |
 | Ativar o hook de pré-commit, uma vez por clone (roda no PC, não no container) | `npm run prepare` |
+| Refazer os ícones do app, se a marca mudar | `docker compose exec app npm run icones` |
 | Trocar senha | `docker compose exec app npm run conta senha <e-mail>` |
 
 - O comando `conta` pede a senha num terminal interativo: quem roda é o usuário.
