@@ -13,7 +13,7 @@ import type { Banco } from "@/db";
 import { blocos, rotinas } from "@/db/schema";
 import { gerarBlocos, travarAgenda, type Transacao } from "@/lib/blocos";
 import type { CamposRotina } from "@/lib/campos-rotina";
-import { FUSO } from "@/lib/fuso";
+import { FUSO, horaLocal, instante, periodoLocal } from "@/lib/fuso";
 
 export type Rotina = CamposRotina & { id: string };
 export type NovaRotina = Pick<CamposRotina, "titulo" | "diasSemana" | "inicio" | "termino"> &
@@ -51,9 +51,6 @@ const COLUNAS = {
 
 const daPessoa = (usuarioId: string, id: string) =>
   and(eq(rotinas.usuarioId, usuarioId), eq(rotinas.id, id));
-
-const momento = (agora?: Date) =>
-  agora ? sql`${agora.toISOString()}::timestamptz` : sql`now()`;
 
 export function listarRotinas(db: Pick<Banco, "select">, usuarioId: string): Promise<Rotina[]> {
   return db
@@ -93,7 +90,7 @@ export async function criarRotina(
     }
     const [rotina] = await tx
       .insert(rotinas)
-      .values({ ...dados, usuarioId, valeDesde: momento(agora) })
+      .values({ ...dados, usuarioId, valeDesde: instante(agora) })
       .returning(COLUNAS);
     await atualizarGerados(tx, usuarioId, agora);
     return { situacao: "criada", rotina };
@@ -128,7 +125,7 @@ export async function editarRotina(
     await liberarDias(tx, usuarioId, conflitos, agora);
     const [rotina] = await tx
       .update(rotinas)
-      .set({ ...mudancas, diasUnicaCoisa: nova.diasUnicaCoisa, valeDesde: momento(agora) })
+      .set({ ...mudancas, diasUnicaCoisa: nova.diasUnicaCoisa, valeDesde: instante(agora) })
       .where(daPessoa(usuarioId, id))
       .returning(COLUNAS);
     await atualizarGerados(tx, usuarioId, agora);
@@ -156,13 +153,11 @@ export async function ajustarHoje(
       eq(blocos.rotinaId, id),
       eq(blocos.dia, hoje),
     );
-    const horaLocal = (coluna: typeof blocos.inicio | typeof blocos.termino) =>
-      sql<string>`to_char(${coluna} at time zone ${FUSO}, 'HH24:MI')`;
     const [atual] = await tx
       .select({
         inicio: horaLocal(blocos.inicio),
         termino: horaLocal(blocos.termino),
-        terminou: sql<boolean>`${blocos.termino} <= ${momento(agora)}`,
+        terminou: sql<boolean>`${blocos.termino} <= ${instante(agora)}`,
       })
       .from(blocos)
       .where(doBloco);
@@ -171,15 +166,12 @@ export async function ajustarHoje(
 
     const { titulo, descricao, inicio = atual.inicio, termino = atual.termino } = mudancas;
     if (inicio === termino) return { situacao: "sem_duracao" as const };
-    const noDia = (hora: string, diasDepois = 0) =>
-      sql`(${hoje}::date + ${diasDepois}::int + ${hora}::time) at time zone ${FUSO}`;
     const [bloco] = await tx
       .update(blocos)
       .set({
         titulo,
         descricao,
-        inicio: noDia(inicio),
-        termino: noDia(termino, termino < inicio ? 1 : 0),
+        ...periodoLocal(hoje, inicio, termino),
         ajustado: true,
       })
       .where(doBloco)
@@ -259,7 +251,7 @@ async function liberarDias(
       .update(rotinas)
       .set({
         diasUnicaCoisa: outra.diasUnicaCoisa.filter((d) => !dias.includes(d)),
-        valeDesde: momento(agora),
+        valeDesde: instante(agora),
       })
       .where(daPessoa(usuarioId, id));
   }
@@ -285,7 +277,7 @@ async function datas(tx: Transacao, usuarioId: string, agora?: Date) {
       )::text as primeiro,
       greatest(hoje, (select max(dia) from ${blocos} where usuario_id = ${usuarioId}))::text
         as ultimo
-    from (select (${momento(agora)} at time zone ${FUSO})::date as hoje) d
+    from (select (${instante(agora)} at time zone ${FUSO})::date as hoje) d
   `);
   return rows[0];
 }

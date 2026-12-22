@@ -6,20 +6,15 @@
 import { NextResponse } from "next/server";
 
 import { db } from "@/db";
-import { comUsuario, lerJson } from "@/lib/api";
+import { comUsuario, idDaRota, lerJson } from "@/lib/api";
+import { pedidoInvalido } from "@/lib/api-erro";
 import { lerCamposRotina } from "@/lib/campos-rotina";
-import { pedidoInvalido, respostaDaRecusa } from "@/lib/respostas-rotina";
+import { respostaDaRecusa } from "@/lib/respostas-rotina";
 import { ajustarHoje, editarRotina, excluirRotina, verRotina } from "@/lib/rotinas";
 
 type Contexto = RouteContext<"/api/rotinas/[id]">;
 
 const naoEncontrada = () => respostaDaRecusa({ situacao: "nao_encontrada" });
-
-/** O banco acusa erro se o id não for um UUID: para quem pede, ele só não existe. */
-async function idDaRota({ params }: Contexto) {
-  const { id } = await params;
-  return /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ? id : null;
-}
 
 export const GET = comUsuario(async (_pedido, usuario, contexto: Contexto) => {
   const id = await idDaRota(contexto);

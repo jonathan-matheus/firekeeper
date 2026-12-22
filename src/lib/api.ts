@@ -29,6 +29,15 @@ export async function lerJson(pedido: NextRequest): Promise<Record<string, unkno
 }
 
 /**
+ * O id de uma rota com [id], ou null se não for um UUID. O banco acusaria erro:
+ * para quem pede, ele só não existe.
+ */
+export async function idDaRota({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ? id : null;
+}
+
+/**
  * Envolve uma rota que precisa de sessão. Toda rota com dados usa isto e filtra
  * pelo usuario.id recebido:
  *   export const GET = comUsuario(async (pedido, usuario) => ...)

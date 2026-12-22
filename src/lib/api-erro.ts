@@ -13,3 +13,5 @@ export function erroDaApi(
 ) {
   return NextResponse.json({ erro: { codigo, mensagem, ...detalhes } }, { status });
 }
+
+export const pedidoInvalido = (mensagem: string) => erroDaApi(400, "pedido_invalido", mensagem);

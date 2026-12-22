@@ -1,13 +1,11 @@
 // Traduz para HTTP as recusas das regras de rotinas, iguais em mais de uma rota.
 
-import { erroDaApi } from "@/lib/api-erro";
+import { erroDaApi, pedidoInvalido } from "@/lib/api-erro";
 import type { ConflitoUnica } from "@/lib/rotinas";
 
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const juntar = (partes: string[]) =>
   new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(partes);
-
-export const pedidoInvalido = (mensagem: string) => erroDaApi(400, "pedido_invalido", mensagem);
 
 export function respostaDaRecusa(
   recusa:
