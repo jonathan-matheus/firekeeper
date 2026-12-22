@@ -8,7 +8,19 @@
 // (tentativas_login é a exceção: ela existe antes de haver um usuário.)
 
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgTable,
+  smallint,
+  text,
+  time,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const momento = (nome: string) => timestamp(nome, { withTimezone: true });
 
@@ -50,4 +62,115 @@ export const tentativasLogin = pgTable(
     em: momento("em").notNull().defaultNow(),
   },
   (t) => [index("tentativas_login_em_idx").on(t.em)],
+);
+
+// O modelo que se repete. Os dias vão de 0 (domingo) a 6 (sábado), como no
+// JavaScript e no PostgreSQL.
+export const rotinas = pgTable(
+  "rotinas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    titulo: text("titulo").notNull(),
+    descricao: text("descricao").notNull().default(""),
+    diasSemana: smallint("dias_semana").array().notNull(),
+    // Os dias em que ela é A Única Coisa. É uma lista, e não um sim ou não,
+    // porque a troca com outra rotina vale só nos dias em que as duas coincidem.
+    diasUnicaCoisa: smallint("dias_unica_coisa")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    // Hora local do usuário. Término menor que o início é no dia seguinte.
+    inicio: time("inicio", { precision: 0 }).notNull(),
+    termino: time("termino", { precision: 0 }).notNull(),
+    lembrete: boolean("lembrete").notNull().default(true),
+    // Desde quando estes dados valem. O que terminou antes não gera bloco: é o
+    // que impede uma rotina nova, ou recém-editada, de inventar um passado.
+    valeDesde: momento("vale_desde").notNull().defaultNow(),
+    criadaEm: momento("criada_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("rotinas_usuario_idx").on(t.usuarioId),
+    check(
+      "rotinas_dias_validos",
+      sql`cardinality(${t.diasSemana}) > 0 and ${t.diasSemana} <@ '{0,1,2,3,4,5,6}'::smallint[]`,
+    ),
+    check("rotinas_unica_nos_dias", sql`${t.diasUnicaCoisa} <@ ${t.diasSemana}`),
+    check("rotinas_com_duracao", sql`${t.inicio} <> ${t.termino}`),
+  ],
+);
+
+// Acontece uma vez só, e por isso guarda o momento exato.
+export const compromissos = pgTable(
+  "compromissos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    titulo: text("titulo").notNull(),
+    descricao: text("descricao").notNull().default(""),
+    inicio: momento("inicio").notNull(),
+    termino: momento("termino").notNull(),
+    // Um endereço ou um link, no mesmo campo.
+    local: text("local").notNull().default(""),
+    pessoas: text("pessoas")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    lembrete: boolean("lembrete").notNull().default(true),
+    criadoEm: momento("criado_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("compromissos_usuario_inicio_idx").on(t.usuarioId, t.inicio),
+    check("compromissos_termino_depois", sql`${t.termino} > ${t.inicio}`),
+  ],
+);
+
+// A ocorrência num dia, criada por src/lib/blocos.ts. Ela copia os dados da
+// origem, para que editar ou excluir a origem não mude o histórico.
+export const blocos = pgTable(
+  "blocos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    tipo: text("tipo", { enum: ["rotina", "compromisso"] }).notNull(),
+    // Ficam vazios quando a origem é excluída: o bloco passado continua.
+    rotinaId: uuid("rotina_id").references(() => rotinas.id, { onDelete: "set null" }),
+    compromissoId: uuid("compromisso_id").references(() => compromissos.id, {
+      onDelete: "set null",
+    }),
+    // O dia em que começa, no fuso do usuário.
+    dia: date("dia").notNull(),
+    inicio: momento("inicio").notNull(),
+    termino: momento("termino").notNull(),
+    titulo: text("titulo").notNull(),
+    descricao: text("descricao").notNull().default(""),
+    local: text("local").notNull().default(""),
+    pessoas: text("pessoas")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    unicaCoisa: boolean("unica_coisa").notNull().default(false),
+    // Mudado só neste dia: a geração não desfaz a mudança.
+    ajustado: boolean("ajustado").notNull().default(false),
+    criadoEm: momento("criado_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("blocos_usuario_dia_idx").on(t.usuarioId, t.dia),
+    unique("blocos_rotina_dia_unico").on(t.rotinaId, t.dia),
+    // Pelo início, e não pelo dia: um compromisso que já passou pode ser
+    // remarcado para mais tarde no mesmo dia.
+    unique("blocos_compromisso_inicio_unico").on(t.compromissoId, t.inicio),
+    check("blocos_termino_depois", sql`${t.termino} > ${t.inicio}`),
+    check("blocos_tipo_valido", sql`${t.tipo} in ('rotina', 'compromisso')`),
+    check(
+      "blocos_origem_do_tipo",
+      sql`case ${t.tipo} when 'rotina' then ${t.compromissoId} is null else ${t.rotinaId} is null end`,
+    ),
+  ],
 );

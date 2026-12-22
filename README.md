@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (21/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system e a navegação. As telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação e a geração dos blocos (ainda sem rota na API). As telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -95,6 +95,16 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `DELETE /api/sessao` | Sai. 204 |
 | `GET /api/saude` | Diz se o app fala com o banco |
 
+## Rotinas, compromissos e blocos
+
+`gerarBlocos()` (`src/lib/blocos.ts`) cria os blocos dos dias pedidos, no fuso America/Maceio. Ela pode rodar várias vezes sem repetir nada.
+
+- **O bloco copia os dados da origem.** Por isso, editar ou excluir uma rotina ou um compromisso não muda o histórico.
+- **Bloco que já terminou nunca muda.** O que ainda não terminou acompanha a origem, a não ser que tenha sido ajustado só naquele dia (`ajustado`).
+- **`vale_desde`:** uma rotina não gera blocos que terminaram antes desse momento. Antes de editar ou excluir uma rotina, gere os blocos até hoje; na edição, mude também o `vale_desde` para agora.
+- **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem vai recusar é a API de rotinas.
+- **Depois da meia-noite:** se o término da rotina for menor que o início, ela termina no dia seguinte, e o bloco pertence ao dia em que começa.
+
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
@@ -126,7 +136,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 
 - `src/app/`: páginas do Next.js. As rotas da API ficam em `src/app/api/`.
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
-- `src/lib/`: contas, sessões e login. Os testes ficam em `__tests__/`.
+- `src/lib/`: contas, sessões, login e blocos. Os testes ficam em `__tests__/`.
 - `scripts/conta.ts`: o comando de contas.
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
