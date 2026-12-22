@@ -60,6 +60,7 @@ Toda função nasce como rota da API, e a tela só consome. Não use Server Acti
 ## Telas
 
 - O desenho vem do Penpot. Use só os tokens e componentes do design system. Se faltar algo, avise antes de inventar.
+- **Cópia local das telas:** fica em `telas/`, fora do Git, com a imagem e as medidas de cada tela. Consulte ali antes de criar uma tela ou uma regra que ela mostra, sem depender do Penpot aberto. O `telas/LEIAME.md` explica como usar e como atualizar. Se a pasta não existir, ou se o usuário disser que mudou o desenho, peça para ele abrir o Penpot.
 - **Tokens:** ficam em `src/app/globals.css`, com os mesmos nomes (`cor.fundo` é `--cor-fundo`). O topo do arquivo mostra a classe de cada grupo, como `bg-fundo`, `rounded-grande`, `texto-titulo-tela` e `p-(--espaco-16)`.
 - **Componentes:** ficam em `src/components/`, um arquivo por componente do Penpot. Procure ali antes de criar outro. http://localhost:3200/design-system mostra todos juntos (só no desenvolvimento): inclua lá os novos.
 - **Tela nova de quem já entrou:** vai em `src/app/(app)/`, que já traz a navegação, e começa com o `Cabecalho`.
