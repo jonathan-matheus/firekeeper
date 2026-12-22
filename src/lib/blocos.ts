@@ -24,6 +24,23 @@ export type Transacao = Parameters<Parameters<Banco["transaction"]>[0]>[0];
 export const travarAgenda = (tx: Transacao, usuarioId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${usuarioId}, 0))`);
 
+/** O que a API mostra de um bloco. */
+export const COLUNAS_BLOCO = {
+  id: blocos.id,
+  tipo: blocos.tipo,
+  rotinaId: blocos.rotinaId,
+  compromissoId: blocos.compromissoId,
+  dia: blocos.dia,
+  inicio: blocos.inicio,
+  termino: blocos.termino,
+  titulo: blocos.titulo,
+  descricao: blocos.descricao,
+  local: blocos.local,
+  pessoas: blocos.pessoas,
+  unicaCoisa: blocos.unicaCoisa,
+  ajustado: blocos.ajustado,
+};
+
 type Periodo = {
   /** Primeiro dia, como "2026-12-22", no fuso do usuário. */
   de: string;
