@@ -52,6 +52,14 @@ services:
       NEXT_TELEMETRY_DISABLED: "1"
       # "db" é o nome do serviço acima, na rede interna do compose.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Lembretes por e-mail. Sem o servidor e o remetente, eles ficam desligados.
+      SMTP_SERVIDOR: ${SMTP_SERVIDOR:-}
+      SMTP_PORTA: ${SMTP_PORTA:-587}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_SENHA: ${SMTP_SENHA:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      # Para o link "Ver no Firekeeper" do e-mail.
+      ENDERECO_DO_APP: ${ENDERECO_DO_APP:-http://localhost:3200}
     volumes:
       - ./:/app:Z
     ports:

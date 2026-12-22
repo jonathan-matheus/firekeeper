@@ -37,6 +37,7 @@ import {
 } from "@/lib/horario";
 import { pedir, type Resposta } from "@/lib/pedir";
 import type { ConflitoUnica, Rotina } from "@/lib/rotinas";
+import { ANTECEDENCIA_MIN } from "@/lib/textos-lembrete";
 
 import { desfazerCompromisso, desfazerRotina } from "./desfazer";
 import { ExcluirFolha, TrocarFolha } from "./folhas";
@@ -426,7 +427,7 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
                   )}
                   <LinhaChave
                     titulo="Lembrete"
-                    apoio={tipo === "rotina" ? "5 minutos antes" : "10 minutos antes"}
+                    apoio={`${ANTECEDENCIA_MIN[tipo]} minutos antes`}
                     ligada={valores.lembrete}
                     aoMudar={(lembrete) => mudar({ lembrete })}
                   />
