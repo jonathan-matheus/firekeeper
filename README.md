@@ -140,3 +140,7 @@ Fica na página **Design system** do arquivo do Penpot, criada em 21/12/2026.
 - **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC e Marca (logo, nas versões clara e escura).
 - **Regra:** tela nova usa só tokens e componentes. Se faltar algo, ele é criado primeiro no design system.
 - **Ainda sem componente** (usam só os tokens): botão com ícone e texto, alternador, seletor de dias, linhas de lista e folhas.
+
+## Licença
+
+[MIT](LICENSE).
