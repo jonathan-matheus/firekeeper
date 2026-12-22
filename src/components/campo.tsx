@@ -15,9 +15,17 @@ export function MensagemDeErro({ id, children }: { id?: string; children: ReactN
   );
 }
 
-function Rotulo({ para, children }: { para: string; children: ReactNode }) {
+const ROTULOS = {
+  normal: "texto-rotulo-forte text-texto-apoio",
+  pergunta: "texto-corpo-forte",
+  escondido: "sr-only",
+};
+
+type PropsRotulo = { para: string; tipo?: keyof typeof ROTULOS; children: ReactNode };
+
+function Rotulo({ para, tipo = "normal", children }: PropsRotulo) {
   return (
-    <label htmlFor={para} className="texto-rotulo-forte text-texto-apoio">
+    <label htmlFor={para} className={ROTULOS[tipo]}>
       {children}
     </label>
   );
@@ -56,17 +64,33 @@ type PropsTexto = Omit<ComponentProps<"textarea">, "id" | "rows"> & {
   rotulo: string;
   /** Quantas linhas já aparecem vazias. Ele cresce com o texto. */
   linhas?: 1 | 2;
+  /**
+   * "pergunta" é o rótulo grande da folha de encerrar. "escondido" fica só para
+   * o leitor de tela, quando o que vem antes já explica o campo.
+   */
+  tipoDoRotulo?: "normal" | "pergunta" | "escondido";
 };
 
 /** Campo de várias linhas. */
-export function CampoTexto({ id, rotulo, linhas = 1, className = "", ...resto }: PropsTexto) {
+export function CampoTexto({
+  id,
+  rotulo,
+  linhas = 1,
+  tipoDoRotulo = "normal",
+  className = "",
+  ...resto
+}: PropsTexto) {
   return (
-    <div className={`flex flex-col gap-(--espaco-4) ${className}`}>
-      <Rotulo para={id}>{rotulo}</Rotulo>
+    <div
+      className={`flex flex-col ${tipoDoRotulo === "pergunta" ? "gap-(--espaco-8)" : "gap-(--espaco-4)"} ${className}`}
+    >
+      <Rotulo para={id} tipo={tipoDoRotulo}>
+        {rotulo}
+      </Rotulo>
       <textarea
         id={id}
         rows={linhas}
-        className={`field-sizing-content resize-none border-borda px-3.5 py-[11px] ${linhas === 2 ? "min-h-[72px]" : "min-h-(--tamanho-toque)"} ${BORDA}`}
+        className={`field-sizing-content resize-none border-borda px-3.5 placeholder:text-texto-apoio py-[11px] ${linhas === 2 ? "min-h-[72px]" : "min-h-(--tamanho-toque)"} ${BORDA}`}
         {...resto}
       />
     </div>

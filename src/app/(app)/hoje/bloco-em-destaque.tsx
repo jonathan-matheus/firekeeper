@@ -3,6 +3,7 @@ import { Chama } from "@/components/marca";
 import { acharChamada } from "@/lib/links";
 import { escreverContagem, progresso } from "@/lib/linha-do-tempo";
 
+import { useEndereco } from "../use-endereco";
 import { horaDe, LinkDoBloco, type BlocoDoDia } from "./bloco";
 
 // A Única Coisa é a única laranja. Os outros usam a cor do tipo.
@@ -22,6 +23,7 @@ type Props = { bloco: BlocoDoDia; comecou: boolean; agora: Date };
 export function BlocoEmDestaque({ bloco, comecou, agora }: Props) {
   const cores = CORES[bloco.unicaCoisa ? "unica" : bloco.tipo];
   const chamada = acharChamada(bloco);
+  const endereco = useEndereco();
   return (
     <div
       className={`relative rounded-cartao p-(--espaco-20) xl:p-(--espaco-24) ${cores.cartao}`}
@@ -66,6 +68,17 @@ export function BlocoEmDestaque({ bloco, comecou, agora }: Props) {
           className="relative mt-(--espaco-16)"
         >
           {`Entrar no ${chamada.chamada}`}
+        </BotaoLink>
+      )}
+      {comecou && (
+        <BotaoLink
+          href={endereco({ encerrar: bloco.id })}
+          scroll={false}
+          // No cartão escuro, o botão escuro sumiria.
+          tipo={bloco.tipo === "compromisso" ? "destaque" : "principal"}
+          className={`relative w-full ${chamada ? "mt-(--espaco-12)" : "mt-(--espaco-16)"}`}
+        >
+          Encerrar bloco
         </BotaoLink>
       )}
     </div>

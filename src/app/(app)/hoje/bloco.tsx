@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import type { Motivo, Resultado } from "@/lib/campos-resultado";
 import { escreverHora, noFuso } from "@/lib/horario";
 
 import { useEndereco } from "../use-endereco";
@@ -21,6 +22,11 @@ export type BlocoDoDia = {
   pessoas: string[];
   unicaCoisa: boolean;
   dispensado: boolean;
+  resultado: Resultado | null;
+  /** Os três só existem quando algo deu errado. */
+  motivo: Motivo | null;
+  motivoTexto: string | null;
+  acao: string | null;
 };
 
 export const horaDe = (momento: Date) => escreverHora(noFuso(momento).hora);

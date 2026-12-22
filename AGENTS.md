@@ -80,6 +80,7 @@ Nenhuma alteração é feita direto na `main`. Toda mudança passa por uma branc
 3. Envie a branch e abra o PR: `git push -u origin HEAD` e `gh pr create`. A descrição diz o que mudou, por quê e como foi testado.
 4. O GitHub roda o lint e os testes de novo (`.github/workflows/verificacao.yml`). Acompanhe com `gh pr checks --watch`. Se falhar, corrija na mesma branch.
 5. O PR só vai para a `main` com tudo passando no PC e no GitHub, e com o aval do usuário.
+6. Depois do merge, apague a branch no GitHub e no PC: `git switch main && git pull && git push origin --delete <branch> && git branch -d <branch>`. Só apague branch já mesclada: se o `-d` recusar, veja o que falta na `main` em vez de forçar com `-D`.
 
 - Um PR trata de um assunto só. Mudança sem relação vai em outra branch.
 - Não envie nada direto para a `main`, nem force o envio nela.

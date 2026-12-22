@@ -1,7 +1,7 @@
 // O que o aviso e a folha de conflito dizem. Não toca no banco: roda no navegador.
 
 import type { Saida } from "@/lib/conflitos";
-import { escreverDia, escreverHora, juntar, noFuso } from "@/lib/horario";
+import { asHoras, escreverDia, escreverHora, juntar, noFuso } from "@/lib/horario";
 
 type Horario = { inicio: Date; termino: Date };
 
@@ -24,9 +24,7 @@ export function textosDoConflito({ dia, titulos, encontro, sugestao }: Conflito,
   const quantos = NUMEROS[total] ?? String(total);
   const semana = escreverDia(dia).split(",")[0];
   const { hora } = noFuso(encontro);
-  // "à 1h" e "à 0h", mas "às 9h".
-  const as = /^0[01]:/.test(hora) ? "à" : "às";
-  const quando = `${as} ${escreverHora(hora)}`;
+  const quando = asHoras(hora);
   const novo = sugestao && escreverPeriodo(sugestao);
   return {
     /** O aviso, quando o dia ainda não está à vista. */

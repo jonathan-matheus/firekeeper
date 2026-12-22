@@ -2,6 +2,7 @@ import { BotaoLink } from "@/components/botao";
 import { Estado } from "@/components/estado";
 
 import { acharChamada } from "@/lib/links";
+import { escreverFalha, escreverLiberado, TEXTOS_RESULTADO } from "@/lib/textos-resultado";
 
 import { horaDe, LinkDoBloco, nomeDoTipo, type BlocoDoDia } from "./bloco";
 
@@ -11,13 +12,15 @@ type Props = { dia: string; blocos: BlocoDoDia[]; className: string };
 export function ListaDoDia({ dia, blocos, className }: Props) {
   // O da véspera vem primeiro, com a hora de ontem: sem dizer isso, confunde.
   const quando = (bloco: BlocoDoDia) =>
-    bloco.dispensado
-      ? "dispensada"
-      : `${bloco.dia < dia ? "de ontem, " : ""}até ${horaDe(bloco.termino)}`;
+    escreverLiberado(bloco)?.toLowerCase() ??
+    `${bloco.dia < dia ? "de ontem, " : ""}até ${horaDe(bloco.termino)}`;
   return (
     <ul className={`rounded-cartao bg-superficie px-(--espaco-16) ${className}`}>
       {blocos.map((bloco) => {
-        const chamada = bloco.dispensado ? null : acharChamada(bloco);
+        const liberado = !!escreverLiberado(bloco);
+        const falha = escreverFalha(bloco);
+        // Depois do resultado, não há mais em que entrar.
+        const chamada = liberado || bloco.resultado ? null : acharChamada(bloco);
         return (
           <li
             key={bloco.id}
@@ -29,14 +32,14 @@ export function ListaDoDia({ dia, blocos, className }: Props) {
             <div className="min-w-0 flex-1 pr-2.5">
               <LinkDoBloco
                 bloco={bloco}
-                className={`block truncate texto-corpo-forte ${bloco.dispensado ? "text-texto-apoio" : ""}`}
+                className={`block truncate texto-corpo-forte ${liberado ? "text-texto-apoio" : ""}`}
               >
                 {bloco.titulo}
               </LinkDoBloco>
               <p
-                className={`truncate texto-legenda-normal ${bloco.unicaCoisa && !bloco.dispensado ? "text-destaque-texto" : "text-texto-apoio"}`}
+                className={`truncate texto-legenda-normal ${falha || (bloco.unicaCoisa && !liberado) ? "text-destaque-texto" : "text-texto-apoio"}`}
               >
-                {`${nomeDoTipo(bloco)} · ${chamada?.chamada ?? quando(bloco)}`}
+                {falha ?? `${nomeDoTipo(bloco)} · ${chamada?.chamada ?? quando(bloco)}`}
               </p>
             </div>
             {chamada && (
@@ -51,8 +54,13 @@ export function ListaDoDia({ dia, blocos, className }: Props) {
                 className="relative mr-2.5"
               />
             )}
-            {/* Dispensado não espera resultado. */}
-            {!bloco.dispensado && <Estado estado="pendente" />}
+            {/* O que saiu da agenda não espera resultado. */}
+            {!liberado &&
+              (bloco.resultado ? (
+                <Estado {...TEXTOS_RESULTADO[bloco.resultado]} />
+              ) : (
+                <Estado estado="pendente" />
+              ))}
           </li>
         );
       })}

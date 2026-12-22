@@ -14,6 +14,8 @@ type Props = {
    * perder o que digitou. É a do formulário.
    */
   cheia?: boolean;
+  /** Também não fecha com um clique fora, mas sem ocupar a tela toda. */
+  presa?: boolean;
   aoFechar: () => void;
   children: ReactNode;
   /** Fica sempre à vista, embaixo. */
@@ -24,7 +26,7 @@ type Props = {
  * Sobe de baixo, no celular, e abre à direita, no PC, sem sair da tela de trás.
  * É um <dialog>: o navegador prende o foco nela e a fecha com o Esc.
  */
-export function Folha({ titulo, apoio, etiqueta, cheia, aoFechar, children, rodape }: Props) {
+export function Folha({ titulo, apoio, etiqueta, cheia, presa, aoFechar, children, rodape }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const idDoTitulo = useId();
 
@@ -56,7 +58,7 @@ export function Folha({ titulo, apoio, etiqueta, cheia, aoFechar, children, roda
       }}
       onClick={(evento) => {
         // O clique no véu chega como clique no próprio <dialog>.
-        if (!cheia && evento.target === evento.currentTarget) aoFechar();
+        if (!cheia && !presa && evento.target === evento.currentTarget) aoFechar();
       }}
       className={`fixed m-0 max-w-none flex-col text-texto backdrop:bg-escuro/45 open:flex lg:inset-y-0 lg:right-0 lg:left-auto lg:h-dvh lg:max-h-none lg:w-[430px] ${
         cheia

@@ -8,7 +8,7 @@ export function Opcao({ escolhida, className = "", ...resto }: Props) {
     <button
       type="button"
       aria-pressed={escolhida}
-      className={`inline-flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-grande border-(length:--borda-media) px-(--espaco-16) texto-rotulo-forte ${escolhida ? "border-destaque bg-destaque" : "border-linha"} ${className}`}
+      className={`inline-flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-grande border-(length:--borda-media) px-3.5 texto-rotulo-forte ${escolhida ? "border-destaque bg-destaque" : "border-linha"} ${className}`}
       {...resto}
     />
   );

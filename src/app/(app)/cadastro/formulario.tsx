@@ -58,6 +58,8 @@ export type Edicao =
 type Props = {
   /** Sem ela, é um bloco novo. */
   edicao?: Edicao;
+  /** Um compromisso já abre com o campo da nova data. */
+  remarcar?: boolean;
   aoFechar: () => void;
   aoConcluir: (aviso?: { mensagem: string; desfazer: () => Promise<string | null> }) => void;
 };
@@ -80,12 +82,12 @@ const valoresDa = (edicao: Edicao) =>
     ? valoresDaRotina(edicao.original)
     : valoresDoCompromisso(edicao.original);
 
-export function Formulario({ edicao, aoFechar, aoConcluir }: Props) {
+export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoConcluir }: Props) {
   const id = useId();
   const formulario = useRef<HTMLFormElement>(null);
   const [tipo, setTipo] = useState<"rotina" | "compromisso">(edicao?.tipo ?? "rotina");
   const [vale, setVale] = useState<"hoje_em_diante" | "so_hoje">("hoje_em_diante");
-  const [remarcar, setRemarcar] = useState(false);
+  const [remarcar, setRemarcar] = useState(jaRemarca);
   const [valores, setValores] = useState<Valores>(() => ({
     ...valoresNovos(noFuso(new Date()).dia),
     ...(edicao && valoresDa(edicao)),

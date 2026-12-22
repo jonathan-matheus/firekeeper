@@ -14,7 +14,8 @@ import { Formulario, type BlocoDeHoje, type Edicao } from "./formulario";
 
 /**
  * O cadastro abre por cima de qualquer tela, pelo endereço: "?novo",
- * "?rotina=<id>" ou "?compromisso=<id>". Assim o botão de voltar fecha, e
+ * "?rotina=<id>" ou "?compromisso=<id>". Com "&remarcar", o compromisso já abre
+ * na escolha da nova data. Assim o botão de voltar fecha, e
  * qualquer tela abre a edição com um link.
  */
 export function Cadastro() {
@@ -38,7 +39,7 @@ export function Cadastro() {
       {rotinaId ? (
         <Editar key={rotinaId} tipo="rotina" id={rotinaId} {...props} />
       ) : compromissoId ? (
-        <Editar key={compromissoId} tipo="compromisso" id={compromissoId} {...props} />
+        <Editar key={compromissoId} tipo="compromisso" id={compromissoId} remarcar={busca.has("remarcar")} {...props} />
       ) : (
         busca.has("novo") && <Formulario {...props} />
       )}
@@ -49,6 +50,7 @@ export function Cadastro() {
 type PropsEditar = {
   tipo: "rotina" | "compromisso";
   id: string;
+  remarcar?: boolean;
   aoFechar: () => void;
   aoConcluir: (aviso?: AvisoAberto) => void;
 };

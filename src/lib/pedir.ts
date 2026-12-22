@@ -5,7 +5,7 @@ export type ErroDaApi = { codigo: string; mensagem: string; [detalhe: string]: u
 export type Resposta<Dados> = { ok: true; dados: Dados } | { ok: false; erro: ErroDaApi };
 
 export async function pedir<Dados = null>(
-  metodo: "GET" | "POST" | "PATCH" | "DELETE",
+  metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   caminho: string,
   corpo?: unknown,
 ): Promise<Resposta<Dados>> {
