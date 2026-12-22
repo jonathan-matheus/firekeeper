@@ -5,8 +5,8 @@
 #   docker compose logs -f app
 #   docker compose down       → para tudo (os dados ficam em ./data)
 #
-# As portas ficam só em 127.0.0.1: enquanto o login não existir, nada disto
-# pode ser aberto na rede ou na internet.
+# As portas ficam só em 127.0.0.1: este é o ambiente de desenvolvimento, e nada
+# disto pode ser aberto na rede ou na internet.
 
 services:
   db:

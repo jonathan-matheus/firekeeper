@@ -4,7 +4,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import * as schema from "./schema";
+import * as schema from "./schema.ts";
 
 // No desenvolvimento, o Next recarrega os módulos a cada mudança. Guardar o
 // pool no globalThis evita abrir uma conexão nova a cada recarga.
@@ -16,3 +16,5 @@ const pool =
 if (process.env.NODE_ENV !== "production") globalParaDb.pool = pool;
 
 export const db = drizzle({ client: pool, schema });
+
+export type Banco = typeof db;

@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (21/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. A estrutura base do código existe (Next.js, Drizzle e PostgreSQL no Docker), ainda sem tabelas nem telas.
+**Situação (21/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas e o login. As outras telas ainda não.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -57,13 +57,17 @@ Os **lembretes** no celular também fazem parte da versão 1: sem eles, o app n�
 
 ## Como rodar
 
-Precisa só do Docker. Na primeira vez, crie o `.env`: `cp .env.example .env && chmod 600 .env`, e troque a senha.
+Precisa só do Docker. Na primeira vez, crie o `.env` (`cp .env.example .env && chmod 600 .env`) e troque a senha. Depois de subir, rode o `db:migrate` e crie a sua conta.
 
 ```bash
 docker compose up -d                          # app em http://localhost:3200
 docker compose logs -f app                    # acompanhar o app
 docker compose down                           # parar (os dados ficam em data/)
 
+docker compose exec app npm run conta criar voce@exemplo.com   # cria a conta (pede a senha sem mostrar)
+docker compose exec app npm run conta senha voce@exemplo.com   # troca a senha e encerra as sessões abertas
+
+docker compose exec app npm test              # testes automáticos, num banco separado
 docker compose exec app npm run lint
 docker compose exec app npm run typecheck
 docker compose exec app npm run db:generate   # gera a migração a partir de src/db/schema.ts
@@ -72,7 +76,31 @@ docker compose exec app npm run db:migrate    # aplica no banco
 
 - **Banco:** PostgreSQL 18 em `127.0.0.1:5434`, para usar com DBeaver ou `psql`.
 - **Teste rápido:** http://localhost:3200/api/saude diz se o app fala com o banco.
-- **Só no PC:** ainda não há login, então as portas ficam em `127.0.0.1`.
+- **Só no PC:** este é o ambiente de desenvolvimento, então as portas ficam em `127.0.0.1`.
+- **Testes:** gravam de verdade no banco `firekeeper_teste`, apagado e recriado com as migrações a cada `npm test`. O banco de desenvolvimento não é tocado.
+
+## API First
+
+- **Toda função existe primeiro na API** (`src/app/api/`), e a tela só consome. Nada de Server Actions.
+- **Três camadas:** a regra fica em `src/lib/` e recebe o banco como parâmetro; a rota só traduz HTTP; a tela chama a rota com `fetch`. Para a primeira carga, uma página pode ler direto de `src/lib/`, sem passar por HTTP, mas sem regra própria.
+- **Erros:** sempre `{ "erro": { "codigo", "mensagem" } }`, com o status HTTP certo. O código é para o programa, e a mensagem, para a pessoa.
+- **Rotas que alteram dados:** recebem JSON, lido com `lerJson()`, que também barra formulários de outros sites.
+- **Testes:** Vitest, nas regras e nas rotas, sem interface gráfica.
+
+| Rota | O que faz |
+|---|---|
+| `POST /api/sessao` | Entra com `{ email, senha }`. 204, 400, 401, 429 ou 503 |
+| `GET /api/sessao` | Diz quem está usando. 200 ou 401 |
+| `DELETE /api/sessao` | Sai. 204 |
+| `GET /api/saude` | Diz se o app fala com o banco |
+
+## Contas e sessões
+
+- **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
+- **Sessão:** vale 30 dias. O cookie leva um token aleatório, e o banco guarda só o hash dele.
+- **Tentativas:** em 15 minutos, 5 falhas do mesmo e-mail no mesmo endereço, 20 do mesmo endereço ou 50 do mesmo e-mail bloqueiam o login. Libera sozinho.
+- **Endereço de quem entra:** vem do último item do `X-Forwarded-For`. Na VPS, o app precisa ficar atrás do Caddy, que escreve esse cabeçalho.
+- **Rota ou página nova:** a rota da API usa `comUsuario()` (`src/lib/api.ts`), e a página chama `exigirUsuario()` (`src/lib/sessao-atual.ts`). As duas filtram pelo id do usuário recebido. O `src/proxy.ts` só vê se o cookie existe.
 
 ## Fora da versão 1
 
@@ -95,8 +123,11 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 
 ## Pasta
 
-- `src/app/`: páginas e rotas do Next.js.
+- `src/app/`: páginas do Next.js. As rotas da API ficam em `src/app/api/`.
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
+- `src/lib/`: contas, sessões e login. Os testes ficam em `__tests__/`.
+- `scripts/conta.ts`: o comando de contas.
+- `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
 - `video/`: apresentação do conceito. `apresentacao.html` é a fonte e `exportar.py` gera o MP4 (precisa de `playwright`, `numpy` e `ffmpeg`). As telas do vídeo são ilustrativas, não o protótipo.
 
