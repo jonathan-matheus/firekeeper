@@ -70,6 +70,7 @@ docker compose exec app npm run conta senha voce@exemplo.com   # troca a senha e
 docker compose exec app npm test              # testes automáticos, num banco separado
 docker compose exec app npm run lint
 docker compose exec app npm run typecheck
+docker compose exec app npm run icones        # refaz os ícones do app a partir da marca
 docker compose exec app npm run db:generate   # gera a migração a partir de src/db/schema.ts
 docker compose exec app npm run db:migrate    # aplica no banco
 ```
@@ -216,6 +217,17 @@ Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endere�
 
 As contas e os textos ficam em `src/lib/cadastro.ts` e `src/lib/horario.ts`, com testes. As telas chamam a API com `pedir()` (`src/lib/pedir.ts`).
 
+## App instalável
+
+O manifesto fica em `src/app/manifest.ts`, e os ícones, em `public/icones/` e `src/app/` (`favicon.ico` e `apple-icon.png`). Instalado, o app abre em janela própria, sem a barra do navegador.
+
+- **No PC e no Android, com o Chrome:** use "Instalar" na barra de endereço ou no menu.
+- **No iPhone, com o Safari:** Compartilhar e depois "Adicionar à Tela de Início". É obrigatório para receber lembretes.
+- **Precisa de HTTPS**, menos no `localhost`. Por isso, no celular só dá para instalar depois da publicação.
+- **Sem internet, o app não abre:** ele não guarda telas nem dados no aparelho.
+- **Ícones:** saem da chama da marca com `npm run icones` (`scripts/icones.ts`). Se a marca ou o `--cor-fundo` mudar, atualize também o script ou `src/lib/identidade.ts`.
+- **Sem login:** o aparelho busca o manifesto e os ícones sem o cookie, então o `src/proxy.ts` deixa os dois passarem.
+
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
@@ -248,7 +260,8 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 - `src/app/`: páginas do Next.js. As rotas da API ficam em `src/app/api/`.
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
 - `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos, agenda e conflitos. Os testes ficam em `__tests__/`.
-- `scripts/conta.ts`: o comando de contas.
+- `public/icones/`: os ícones do app instalado.
+- `scripts/`: o comando de contas (`conta.ts`) e o que gera os ícones (`icones.ts`).
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
 - `video/`: apresentação do conceito. `apresentacao.html` é a fonte e `exportar.py` gera o MP4 (precisa de `playwright`, `numpy` e `ffmpeg`). As telas do vídeo são ilustrativas, não o protótipo.

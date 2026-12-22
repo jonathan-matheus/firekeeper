@@ -13,6 +13,7 @@
     "test": "vitest run",
     "prepare": "husky || true",
     "conta": "node scripts/conta.ts",
+    "icones": "node scripts/icones.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
