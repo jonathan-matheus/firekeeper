@@ -1,11 +1,8 @@
 // Traduz para HTTP as recusas das regras de rotinas, iguais em mais de uma rota.
 
 import { erroDaApi, pedidoInvalido } from "@/lib/api-erro";
+import { juntar, NOMES_DOS_DIAS } from "@/lib/horario";
 import type { ConflitoUnica } from "@/lib/rotinas";
-
-const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-const juntar = (partes: string[]) =>
-  new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(partes);
 
 export function respostaDaRecusa(
   recusa:
@@ -32,7 +29,7 @@ export function respostaDaRecusa(
       return erroDaApi(409, "bloco_terminado", "O bloco de hoje já terminou e não muda mais.");
     case "unica_ocupada": {
       const { conflitos } = recusa;
-      const quais = conflitos.map((c) => `${c.titulo} (${juntar(c.dias.map((d) => DIAS[d]))})`);
+      const quais = conflitos.map((c) => `${c.titulo} (${juntar(c.dias.map((d) => NOMES_DOS_DIAS[d]))})`);
       return erroDaApi(
         409,
         "unica_coisa_ocupada",

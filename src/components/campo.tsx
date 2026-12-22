@@ -2,8 +2,18 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Icone } from "./icones";
 
-const CAIXA =
-  "h-(--tamanho-toque) w-full rounded-grande border-(length:--borda-media) bg-superficie px-3 texto-corpo-normal outline-none focus:border-destaque";
+const BORDA =
+  "w-full rounded-grande border-(length:--borda-media) bg-superficie texto-corpo-normal outline-none focus:border-destaque";
+const CAIXA = `h-(--tamanho-toque) px-3.5 ${BORDA}`;
+
+/** O texto do erro, ligado ao campo pelo id. */
+export function MensagemDeErro({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="mt-0.5 texto-rotulo-forte text-destaque-texto">
+      {children}
+    </p>
+  );
+}
 
 function Rotulo({ para, children }: { para: string; children: ReactNode }) {
   return (
@@ -16,8 +26,11 @@ function Rotulo({ para, children }: { para: string; children: ReactNode }) {
 type PropsCampo = Omit<ComponentProps<"input">, "id"> & {
   id: string;
   rotulo: string;
-  /** Mensagem do erro. Também deixa o contorno em destaque. */
-  erro?: string | null;
+  /**
+   * Mensagem do erro. Também deixa o contorno em destaque. Com `true`, só o
+   * contorno: a mensagem aparece em outro lugar, ligada pelo aria-describedby.
+   */
+  erro?: string | boolean | null;
   /** O valor é um endereço: aparece na cor de link. */
   link?: boolean;
 };
@@ -29,15 +42,82 @@ export function Campo({ id, rotulo, erro, link, className = "", ...resto }: Prop
       <input
         id={id}
         aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? `${id}-erro` : undefined}
+        aria-describedby={typeof erro === "string" ? `${id}-erro` : undefined}
         className={`${CAIXA} ${erro ? "border-destaque" : "border-borda"} ${link ? "text-destaque-texto" : ""}`}
         {...resto}
       />
-      {erro && (
-        <p id={`${id}-erro`} role="alert" className="mt-1.5 texto-rotulo-forte text-destaque-texto">
-          {erro}
-        </p>
-      )}
+      {typeof erro === "string" && <MensagemDeErro id={`${id}-erro`}>{erro}</MensagemDeErro>}
+    </div>
+  );
+}
+
+type PropsTexto = Omit<ComponentProps<"textarea">, "id" | "rows"> & {
+  id: string;
+  rotulo: string;
+  /** Quantas linhas já aparecem vazias. Ele cresce com o texto. */
+  linhas?: 1 | 2;
+};
+
+/** Campo de várias linhas. */
+export function CampoTexto({ id, rotulo, linhas = 1, className = "", ...resto }: PropsTexto) {
+  return (
+    <div className={`flex flex-col gap-(--espaco-4) ${className}`}>
+      <Rotulo para={id}>{rotulo}</Rotulo>
+      <textarea
+        id={id}
+        rows={linhas}
+        className={`field-sizing-content resize-none border-borda px-3.5 py-[11px] ${linhas === 2 ? "min-h-[72px]" : "min-h-(--tamanho-toque)"} ${BORDA}`}
+        {...resto}
+      />
+    </div>
+  );
+}
+
+type PropsData = {
+  id: string;
+  rotulo: string;
+  /** "2026-12-23", ou vazio. */
+  valor: string;
+  /** O mesmo dia, como a pessoa lê. */
+  texto: string;
+  aoMudar: (valor: string) => void;
+  erro?: string | null;
+};
+
+/** Campo de data: mostra o dia por extenso e abre o calendário do aparelho. */
+export function CampoData({ id, rotulo, valor, texto, aoMudar, erro }: PropsData) {
+  return (
+    <div className="flex flex-col gap-(--espaco-4)">
+      <Rotulo para={id}>{rotulo}</Rotulo>
+      <div
+        className={`relative flex items-center justify-between pr-2 focus-within:border-destaque ${CAIXA} ${erro ? "border-destaque" : "border-borda"}`}
+      >
+        <span aria-hidden="true" className="truncate">
+          {texto}
+        </span>
+        <span className="text-texto-apoio">
+          <Icone nome="direita" />
+        </span>
+        {/* O campo de verdade fica por cima, invisível: o calendário, o teclado
+            e o leitor de tela são os do próprio navegador. */}
+        <input
+          id={id}
+          type="date"
+          value={valor}
+          onChange={(evento) => aoMudar(evento.target.value)}
+          onClick={(evento) => {
+            try {
+              evento.currentTarget.showPicker();
+            } catch {
+              // O navegador não deixa abrir por aqui: dá para digitar a data.
+            }
+          }}
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? `${id}-erro` : undefined}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+        />
+      </div>
+      {erro && <MensagemDeErro id={`${id}-erro`}>{erro}</MensagemDeErro>}
     </div>
   );
 }

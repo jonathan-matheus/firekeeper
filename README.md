@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos e as APIs de rotinas, de compromissos, da agenda e dos conflitos. As telas principais ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, e a tela de cadastro. A tela Semana é uma lista provisória, e as outras telas principais ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -145,6 +145,19 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
 - **Depois da meia-noite:** se o término for menor que o início, a rotina ou o compromisso termina no dia seguinte, e o bloco pertence ao dia em que começa.
 
+## Tela de cadastro
+
+Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endereço: `?novo`, `?rotina=<id>` ou `?compromisso=<id>`. Por isso, o botão de voltar fecha, e qualquer tela abre a edição com um link.
+
+- **Horários:** a pessoa digita `7`, `7h30`, `07:30` ou `730`, e o campo mostra o que o app entendeu (`7h30`).
+- **A Única Coisa:** a chave vale para todos os dias da rotina. Se outra já ocupa algum deles, a folha "Trocar A Única Coisa?" abre ao salvar, e as duas saídas já salvam.
+- **"Só hoje"** mostra os dados do bloco de hoje, sem perder o que já foi digitado.
+- **"Desfazer"**, depois de criar, exclui o bloco novo e devolve A Única Coisa a quem a perdeu na troca.
+- **Com quem:** os nomes são separados por vírgula ou por "e".
+- **Objetivo:** está no desenho, mas o campo só entra junto com a tela de Objetivos.
+
+As contas e os textos ficam em `src/lib/cadastro.ts` e `src/lib/horario.ts`, com testes. As telas chamam a API com `pedir()` (`src/lib/pedir.ts`).
+
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
@@ -187,10 +200,10 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 Fica na página **Design system** do arquivo do Penpot, criada em 21/12/2026.
 
 - **Tokens** (conjunto `firekeeper`): `cor.*`, `texto.*` (13 estilos), `canto.*`, `espaco.*`, `borda.*` e `tamanho.*`. No código, eles ficam em `src/app/globals.css`, com os mesmos nomes; os de texto viram classes (`texto.titulo.tela` é `texto-titulo-tela`).
-- **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC e Marca (logo, nas versões clara e escura).
+- **Componentes:** Botão, Botão de ícone, Campo, Opção, Estado, Chave, Aviso, Bloco da semana, Navegação celular, Menu PC, Marca (logo, nas versões clara e escura), Alternador, Dia da semana, Time box, Linha com chave, Escolha, Botão com ícone e Folha.
 - **No código:** os componentes ficam em `src/components/`, e http://localhost:3200/design-system mostra todos juntos, para comparar com o Penpot (só no desenvolvimento).
 - **Regra:** tela nova usa só tokens e componentes. Se faltar algo, ele é criado primeiro no design system.
-- **Ainda sem componente** (usam só os tokens): botão com ícone e texto, alternador, seletor de dias, linhas de lista e folhas.
+- **Ainda sem componente** (usam só os tokens): linhas de lista.
 
 ## Licença
 
