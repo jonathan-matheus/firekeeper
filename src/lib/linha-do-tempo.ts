@@ -98,3 +98,32 @@ export function posicionar<Bloco extends Horario>(blocos: Bloco[], dia: string) 
     ate: Math.ceil(Math.max(0, ...itens.map((i) => i.inicio + i.duracao)) / 60),
   };
 }
+
+// O que a semana sempre mostra, para a grade não mudar de tamanho a cada uma.
+const [PRIMEIRA_HORA, ULTIMA_HORA] = [7, 19];
+
+export type SemanaMontada<Bloco> = {
+  dias: { dia: string; itens: ({ bloco: Bloco } & Posicao)[] }[];
+  /** As horas inteiras, iguais nos sete dias. */
+  de: number;
+  ate: number;
+};
+
+/** Põe cada bloco no seu dia. O que passa da meia-noite continua no dia seguinte. */
+export function montarSemana<Bloco extends Horario & { dia: string }>(
+  blocos: Bloco[],
+  dias: string[],
+): SemanaMontada<Bloco> {
+  const montados = dias.map((dia) => ({
+    dia,
+    ...posicionar(
+      blocos.filter((b) => b.dia === dia || (b.dia < dia && minutosNoDia(b.termino, dia) > 0)),
+      dia,
+    ),
+  }));
+  return {
+    dias: montados.map(({ dia, itens }) => ({ dia, itens })),
+    de: Math.min(PRIMEIRA_HORA, ...montados.map((d) => d.de)),
+    ate: Math.max(ULTIMA_HORA, ...montados.map((d) => d.ate)),
+  };
+}

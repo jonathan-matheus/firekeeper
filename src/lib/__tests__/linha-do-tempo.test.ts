@@ -4,6 +4,7 @@ import {
   acharDestaque,
   escreverContagem,
   minutosNoDia,
+  montarSemana,
   posicionar,
   progresso,
 } from "@/lib/linha-do-tempo";
@@ -97,5 +98,29 @@ describe("posicionar", () => {
       ["curto", 12, 30, 0, 1],
       ["tarde", 23.5, 30, 0, 1],
     ]);
+  });
+});
+
+describe("montarSemana", () => {
+  const dormir = {
+    titulo: "Dormir",
+    dia: "2026-12-21",
+    inicio: as("22:00", "2026-12-21"),
+    termino: as("06:00"),
+  };
+  const resumo = (blocos: (typeof dormir)[]) => {
+    const { dias, de, ate } = montarSemana(blocos, ["2026-12-21", DIA, "2026-12-23"]);
+    return { de, ate, dias: dias.map((d) => d.itens.map((i) => [i.inicio / 60, i.duracao / 60])) };
+  };
+
+  it("sem nada fora do comum, vai das 7h às 19h", () => {
+    const ler = { ...dormir, dia: DIA, inicio: as("08:00"), termino: as("09:00") };
+    expect(resumo([ler])).toEqual({ de: 7, ate: 19, dias: [[], [[8, 1]], []] });
+  });
+  it("divide nos dois dias o que passa da meia-noite", () => {
+    expect(resumo([dormir])).toEqual({ de: 0, ate: 24, dias: [[[22, 2]], [[0, 6]], []] });
+  });
+  it("o que acaba à meia-noite não aparece no dia seguinte", () => {
+    expect(resumo([{ ...dormir, termino: as("00:00") }]).dias).toEqual([[[22, 2]], [], []]);
   });
 });

@@ -6,7 +6,8 @@ import { and, asc, between, eq } from "drizzle-orm";
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO, gerarBlocos, travarAgenda } from "@/lib/blocos";
-import { emMilissegundos, instante, momentoLocal, somarDias } from "@/lib/fuso";
+import { emMilissegundos, instante, momentoLocal } from "@/lib/fuso";
+import { somarDias } from "@/lib/horario";
 
 export type Saida =
   /** O início do novo horário, como "10:00", no mesmo dia. */

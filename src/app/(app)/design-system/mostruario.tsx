@@ -131,10 +131,11 @@ export function Mostruario() {
       </Secao>
 
       <Secao nome="Bloco da semana">
-        <div className="grid grid-cols-3 gap-(--espaco-8)">
-          <BlocoSemana tipo="compromisso" titulo="Título" horario="7h às 8h" />
-          <BlocoSemana tipo="rotina" titulo="Título" horario="7h às 8h" />
-          <BlocoSemana tipo="unica" titulo="Título" horario="7h às 8h" />
+        <div className="grid grid-cols-4 gap-(--espaco-8)">
+          <BlocoSemana href="#" tipo="compromisso" titulo="Título" horario="7h às 8h" />
+          <BlocoSemana href="#" tipo="rotina" titulo="Título" horario="7h às 8h" />
+          <BlocoSemana href="#" tipo="unica" titulo="Título" horario="7h às 8h" />
+          <BlocoSemana href="#" tipo="dispensado" titulo="Título" horario="Dispensada" />
         </div>
       </Secao>
 

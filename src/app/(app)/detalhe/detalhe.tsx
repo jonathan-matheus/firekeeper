@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { BotaoLink } from "@/components/botao";
@@ -11,6 +11,7 @@ import { escreverDia, juntar } from "@/lib/horario";
 import { acharChamada, lerDescricao, lerLink, type Link } from "@/lib/links";
 
 import { horaDe, type BlocoDoDia } from "../hoje/bloco";
+import { useEndereco } from "../use-endereco";
 
 /**
  * Abre pelo endereço, "?bloco=<id>", como o cadastro: o botão de voltar fecha.
@@ -18,7 +19,7 @@ import { horaDe, type BlocoDoDia } from "../hoje/bloco";
  */
 export function Detalhe({ blocos }: { blocos: BlocoDoDia[] }) {
   const id = useSearchParams().get("bloco");
-  const caminho = usePathname();
+  const endereco = useEndereco();
   const router = useRouter();
   const bloco = id && blocos.find((b) => b.id === id);
   if (!bloco) return null;
@@ -30,9 +31,7 @@ export function Detalhe({ blocos }: { blocos: BlocoDoDia[] }) {
   const partes = lerDescricao(bloco.descricao).filter(
     (parte) => parte.tipo === "texto" || parte.link.url !== chamada?.url,
   );
-  const editar = bloco.rotinaId
-    ? `?rotina=${bloco.rotinaId}`
-    : bloco.compromissoId && `?compromisso=${bloco.compromissoId}`;
+  const origemId = bloco.rotinaId ?? bloco.compromissoId;
   const horario = `${escreverDia(bloco.dia)}, ${horaDe(bloco.inicio)} às ${horaDe(bloco.termino)}`;
 
   return (
@@ -41,12 +40,12 @@ export function Detalhe({ blocos }: { blocos: BlocoDoDia[] }) {
       etiqueta={<Etiqueta tipo={bloco.unicaCoisa ? "unica" : bloco.tipo} />}
       titulo={bloco.titulo}
       apoio={bloco.dispensado ? `${horario} · dispensada` : horario}
-      aoFechar={() => router.replace(caminho, { scroll: false })}
+      aoFechar={() => router.replace(endereco(), { scroll: false })}
       rodape={
         // Se a rotina ou o compromisso foi excluído, sobra só o histórico.
-        editar && (
+        origemId && (
           <BotaoLink
-            href={`${caminho}${editar}`}
+            href={endereco({ [bloco.tipo]: origemId })}
             replace
             scroll={false}
             tipo="secundario"

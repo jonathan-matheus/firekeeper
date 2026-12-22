@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const TIPOS = {
@@ -7,24 +8,39 @@ const TIPOS = {
     caixa: "bg-compromisso text-texto-invertido",
     horario: "text-texto-invertido-apoio",
   },
+  dispensado: {
+    caixa: "border-(length:--borda-media) border-borda bg-superficie text-texto-apoio",
+    horario: "",
+  },
 };
 
-type Props = Omit<ComponentProps<"button">, "children"> & {
+type Props = Omit<ComponentProps<typeof Link>, "children"> & {
   tipo: keyof typeof TIPOS;
   titulo: string;
   horario: string;
+  /** Num bloco baixo só cabe o título, e num alto ele pode ter duas linhas. */
+  altura?: "baixa" | "normal" | "alta";
 };
 
 /** Bloco na grade da semana. A altura vem da grade, conforme a duração. */
-export function BlocoSemana({ tipo, titulo, horario, className = "", ...resto }: Props) {
+export function BlocoSemana({
+  tipo,
+  titulo,
+  horario,
+  altura = "normal",
+  className = "",
+  ...resto
+}: Props) {
+  const curto = altura === "baixa";
   return (
-    <button
-      type="button"
-      className={`flex min-h-[49px] w-full cursor-pointer flex-col items-start overflow-hidden rounded-medio px-[9px] pt-[7px] pb-(--espaco-8) text-left ${TIPOS[tipo].caixa} ${className}`}
+    <Link
+      className={`flex w-full flex-col overflow-hidden rounded-medio px-[9px] ${curto ? "justify-center" : "pt-[7px] pb-(--espaco-8)"} ${TIPOS[tipo].caixa} ${className}`}
       {...resto}
     >
-      <span className="w-full truncate texto-legenda-forte">{titulo}</span>
-      <span className={`w-full truncate texto-mini ${TIPOS[tipo].horario}`}>{horario}</span>
-    </button>
+      <span className={`w-full texto-legenda-forte ${altura === "alta" ? "line-clamp-2 shrink-0 wrap-anywhere" : "truncate"}`}>{titulo}</span>
+      <span className={curto ? "sr-only" : `w-full truncate texto-mini ${TIPOS[tipo].horario}`}>
+        {horario}
+      </span>
+    </Link>
   );
 }

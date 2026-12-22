@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Aviso } from "@/components/aviso";
@@ -10,6 +10,7 @@ import type { Compromisso } from "@/lib/compromissos";
 import { pedir } from "@/lib/pedir";
 import type { Rotina } from "@/lib/rotinas";
 
+import { useEndereco } from "../use-endereco";
 import { Formulario, type BlocoDeHoje, type Edicao } from "./formulario";
 
 type AvisoAberto = { mensagem: string; desfazer: () => Promise<string | null> };
@@ -23,11 +24,11 @@ const AVISO_MS = 10_000;
  */
 export function Cadastro() {
   const busca = useSearchParams();
-  const caminho = usePathname();
+  const endereco = useEndereco();
   const router = useRouter();
   const [aviso, setAviso] = useState<AvisoAberto | null>(null);
 
-  const fechar = () => router.replace(caminho, { scroll: false });
+  const fechar = () => router.replace(endereco(), { scroll: false });
   function concluir(novo?: AvisoAberto) {
     setAviso(novo ?? null);
     fechar();

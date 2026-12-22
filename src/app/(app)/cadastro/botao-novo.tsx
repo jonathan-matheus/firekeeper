@@ -4,12 +4,17 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { Botao } from "@/components/botao";
 import { BotaoIcone } from "@/components/botao-icone";
+import { montarEndereco } from "@/lib/endereco";
 
 /** Abre o cadastro por cima da tela atual. */
 export function BotaoNovo() {
   const router = useRouter();
   const caminho = usePathname();
-  const abrir = () => router.push(`${caminho}?novo`, { scroll: false });
+  // Lê o endereço só ao tocar: assim o botão não precisa de um <Suspense>.
+  const abrir = () =>
+    router.push(montarEndereco(caminho, new URLSearchParams(window.location.search), { novo: "" }), {
+      scroll: false,
+    });
   return (
     <>
       <BotaoIcone

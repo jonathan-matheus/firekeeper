@@ -28,8 +28,13 @@ export function escreverHora(hora: string): string {
 export function escreverDuracao(inicio: string, termino: string): string {
   const minutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3));
   const total = (minutos(termino) - minutos(inicio) + 24 * 60) % (24 * 60);
-  const [h, m] = [Math.floor(total / 60), total % 60];
-  if (!h) return `${m}min`;
+  return total ? escreverMinutos(total) : "0min";
+}
+
+/** 90 vira "1h30". */
+export function escreverMinutos(total: number): string {
+  const [h, m] = [Math.floor(total / 60), Math.round(total % 60)];
+  if (!h && m) return `${m}min`;
   return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`;
 }
 
@@ -46,6 +51,13 @@ export function noFuso(momento: Date | string) {
   return { dia, hora };
 }
 
+/** Soma dias a um dia como "2026-12-22". */
+export function somarDias(dia: string, quantos: number) {
+  const data = new Date(`${dia}T00:00:00Z`);
+  data.setUTCDate(data.getUTCDate() + quantos);
+  return data.toISOString().slice(0, 10);
+}
+
 /** "2026-12-23" vira "Quarta, 23 de dezembro". */
 export function escreverDia(dia: string): string {
   const data = new Date(`${dia}T00:00:00Z`);
@@ -53,6 +65,24 @@ export function escreverDia(dia: string): string {
     new Intl.DateTimeFormat("pt-BR", { ...opcoes, timeZone: "UTC" }).format(data);
   const semana = NOMES_DOS_DIAS[data.getUTCDay()];
   return `${maiuscula(semana)}, ${data.getUTCDate()} de ${parte({ month: "long" })}`;
+}
+
+/** "2026-12-23" vira "Qua" e "23". */
+export function diaCurto(dia: string) {
+  const data = new Date(`${dia}T00:00:00Z`);
+  return {
+    semana: maiuscula(NOMES_DOS_DIAS[data.getUTCDay()].slice(0, 3)),
+    numero: data.getUTCDate(),
+  };
+}
+
+/** "21 a 27 de dezembro" ou, entre dois meses, "28 de dez. a 3 de jan.". */
+export function escreverSemana(de: string, ate: string): string {
+  const [inicio, fim] = [de, ate].map((dia) => escreverDia(dia).split(", ")[1]);
+  if (de.slice(0, 7) === ate.slice(0, 7)) return `${diaCurto(de).numero} a ${fim}`;
+  // Abreviado para caber numa linha no celular. "maio" já é curto.
+  const curto = (texto: string) => texto.replace(/ de (?!maio)(\p{L}{3})\p{L}+$/u, " de $1.");
+  return `${curto(inicio)} a ${curto(fim)}`;
 }
 
 /** De 0, domingo, a 6, sábado, como no banco. */

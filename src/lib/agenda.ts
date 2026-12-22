@@ -6,7 +6,8 @@ import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO } from "@/lib/blocos";
 import { acharConflitos } from "@/lib/conflitos";
-import { FUSO, instante, momentoLocal, somarDias } from "@/lib/fuso";
+import { FUSO, instante, momentoLocal } from "@/lib/fuso";
+import { somarDias } from "@/lib/horario";
 
 type Pedido = {
   /** Como "2026-12-22". Sem ele, vale hoje. */
