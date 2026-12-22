@@ -14,6 +14,16 @@ import type { Banco } from "@/db";
 import { blocos, compromissos, rotinas } from "@/db/schema";
 import { FUSO } from "@/lib/fuso";
 
+/** A transação aberta por db.transaction(). */
+export type Transacao = Parameters<Parameters<Banco["transaction"]>[0]>[0];
+
+/**
+ * Faz as mudanças na agenda de um usuário esperarem umas pelas outras, até o
+ * fim da transação. Quem já tem a trava pode pedir de novo.
+ */
+export const travarAgenda = (tx: Transacao, usuarioId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${usuarioId}, 0))`);
+
 type Periodo = {
   /** Primeiro dia, como "2026-12-22", no fuso do usuário. */
   de: string;
@@ -24,9 +34,8 @@ type Periodo = {
 };
 
 /**
- * Antes de editar ou excluir uma rotina, gere até hoje os dias que ainda não
- * foram abertos e, na edição, mude também o `valeDesde` para agora. Sem isso,
- * esses dias seriam perdidos ou criados com os dados novos.
+ * Para criar, editar ou excluir uma rotina, use src/lib/rotinas.ts, que cuida
+ * dos dias passados que ainda não foram abertos e dos futuros já gerados.
  */
 export async function gerarBlocos(
   db: Pick<Banco, "transaction">,
@@ -62,7 +71,7 @@ export async function gerarBlocos(
 
   await db.transaction(async (tx) => {
     // Duas abas podem gerar ao mesmo tempo: uma espera a outra.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${usuarioId}, 0))`);
+    await travarAgenda(tx, usuarioId);
 
     // Tira o que ainda não terminou e perdeu a origem, ou não combina mais com ela.
     await tx.execute(sql`
@@ -82,18 +91,35 @@ export async function gerarBlocos(
         )
     `);
 
+    // O ajuste de um dia não mexe em A Única Coisa: ela sempre acompanha a rotina.
+    // Aqui ela sai do bloco ajustado, e a geração abaixo a devolve, se for o caso.
+    await tx.execute(sql`
+      update ${blocos} b set unica_coisa = false
+      where b.usuario_id = ${usuarioId}
+        and b.dia between ${de}::date and ${ate}::date
+        and b.termino > ${instante}
+        and b.ajustado and b.unica_coisa
+    `);
+
+    // Se A Única Coisa do dia já terminou, ela não muda mais: uma troca feita
+    // depois disso só vale a partir do próximo dia.
     await tx.execute(sql`
       insert into ${blocos} as b
         (usuario_id, tipo, rotina_id, dia, inicio, termino, titulo, descricao, unica_coisa)
-      select usuario_id, 'rotina', id, dia, inicio_em, termino_em, titulo, descricao, unica_coisa
+      select usuario_id, 'rotina', id, dia, inicio_em, termino_em, titulo, descricao,
+        unica_coisa and not exists (
+          select 1 from ${blocos} p
+          where p.usuario_id = o.usuario_id and p.dia = o.dia
+            and p.unica_coisa and p.termino <= ${instante}
+        )
       from ${daRotina} o
       on conflict (rotina_id, dia) do update set
-        inicio = excluded.inicio,
-        termino = excluded.termino,
-        titulo = excluded.titulo,
-        descricao = excluded.descricao,
+        inicio = case when b.ajustado then b.inicio else excluded.inicio end,
+        termino = case when b.ajustado then b.termino else excluded.termino end,
+        titulo = case when b.ajustado then b.titulo else excluded.titulo end,
+        descricao = case when b.ajustado then b.descricao else excluded.descricao end,
         unica_coisa = excluded.unica_coisa
-      where not b.ajustado and b.termino > ${instante}
+      where b.termino > ${instante}
     `);
 
     await tx.execute(sql`
