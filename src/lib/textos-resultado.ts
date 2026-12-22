@@ -2,6 +2,7 @@
 // aceita. Não toca no banco: roda no navegador.
 
 import {
+  DIAS_ATE_PERGUNTAR,
   liberaHorario,
   pedeMotivo,
   RESULTADOS,
@@ -97,4 +98,16 @@ export function escreverPergunta(dia: string): string {
   const quando = escreverDia(dia);
   const em = /^(Sábado|Domingo)/.test(quando) ? "No" : "Na";
   return `${em} ${quando.charAt(0).toLowerCase()}${quando.slice(1)}, eu pergunto se funcionou.`;
+}
+
+export type AcaoCombinada = { blocoId: string; acao: string; perguntarEm: string };
+
+/** "Há 7 dias você decidiu: “Estudar às 7h”.", ou mais, se a pessoa demorou a abrir o app. */
+export function escreverDecisao(
+  { acao, perguntarEm }: Omit<AcaoCombinada, "blocoId">,
+  hoje: string,
+): string {
+  const atraso = Math.round((Date.parse(hoje) - Date.parse(perguntarEm)) / 86_400_000);
+  // O ponto da frase fica depois das aspas.
+  return `Há ${DIAS_ATE_PERGUNTAR + atraso} dias você decidiu: “${acao.replace(/\.$/, "")}”.`;
 }

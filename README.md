@@ -166,7 +166,8 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
 - **Resultados:** o bloco encerrado sai do cartão e mostra o resultado na lista e na linha do tempo. O remarcado e o cancelado ficam apagados, como o dispensado.
-- **Ainda não entraram:** "Para onde isso leva" e "Funcionou?".
+- **"Funcionou?":** a ação combinada há 7 dias, com "Sim, manter" e "Não, rever". Aparece uma por vez, da mais antiga para a mais nova: no PC, ao lado do dia; no celular, depois da lista.
+- **Ainda não entrou:** "Para onde isso leva".
 
 ## Tela Semana
 

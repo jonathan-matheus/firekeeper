@@ -3,6 +3,7 @@
 import { Cabecalho } from "@/components/cabecalho";
 import { escreverDia } from "@/lib/horario";
 import { acharDestaque } from "@/lib/linha-do-tempo";
+import type { AcaoCombinada } from "@/lib/textos-resultado";
 
 import { BotaoNovo } from "../cadastro/botao-novo";
 import { Detalhe } from "../detalhe/detalhe";
@@ -10,6 +11,7 @@ import { Encerrar } from "../encerrar/encerrar";
 import { useAgora } from "../use-agora";
 import type { BlocoDoDia } from "./bloco";
 import { BlocoEmDestaque } from "./bloco-em-destaque";
+import { Funcionou } from "./funcionou";
 import { LinhaDoTempo } from "./linha-do-tempo";
 import { ListaDoDia } from "./lista-do-dia";
 
@@ -18,24 +20,29 @@ type Props = {
   dia: string;
   /** Os do dia e o da véspera que passou da meia-noite. */
   blocos: BlocoDoDia[];
+  /** As que esperam o "Funcionou?", da mais antiga para a mais nova. */
+  acoes: AcaoCombinada[];
   /** A primeira hora mostrada, igual no servidor e no navegador. */
   carregadaEm: Date;
 };
 
-export function TelaHoje({ dia, blocos, carregadaEm }: Props) {
+export function TelaHoje({ dia, blocos, acoes, carregadaEm }: Props) {
   const agora = useAgora({ hoje: dia, carregadaEm, cadaMs: 1000 });
   const destaque = acharDestaque(blocos, agora);
   // No celular, o bloco do cartão não se repete na lista.
   const daLista = blocos.filter((b) => b.id !== destaque?.bloco.id);
+  // Uma por vez, para a pergunta não virar uma lista de cobranças.
+  const [acao] = acoes;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px] xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-x-[30px]">
+    // No PC, a última linha estica: os cartões da direita ficam juntos, no alto.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px] xl:grid-rows-[auto_auto_1fr] xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-x-[30px]">
       <Cabecalho titulo="Hoje" apoio={escreverDia(dia)} acoes={<BotaoNovo />} />
       {destaque && (
         <div className="xl:col-start-2 xl:row-start-2">
           <BlocoEmDestaque {...destaque} agora={agora} />
         </div>
       )}
-      <div className="xl:col-start-1 xl:row-start-2">
+      <div className="xl:col-start-1 xl:row-span-2 xl:row-start-2">
         {!blocos.length && (
           <p className="rounded-cartao bg-superficie p-(--espaco-20) texto-corpo-normal text-texto-apoio">
             Nada marcado para hoje.
@@ -46,6 +53,11 @@ export function TelaHoje({ dia, blocos, carregadaEm }: Props) {
           <LinhaDoTempo dia={dia} blocos={blocos} agora={agora} className="max-lg:hidden" />
         )}
       </div>
+      {acao && (
+        <div className={`xl:col-start-2 ${destaque ? "xl:row-start-3 xl:-mt-1.5" : "xl:row-start-2"}`}>
+          <Funcionou key={acao.blocoId} acao={acao} hoje={dia} />
+        </div>
+      )}
       <Detalhe blocos={blocos} hoje={dia} agora={agora} />
       <Encerrar blocos={blocos} hoje={dia} tela="Hoje" />
     </div>

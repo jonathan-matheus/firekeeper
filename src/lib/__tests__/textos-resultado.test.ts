@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   escreverASeguir,
+  escreverDecisao,
   escreverFalha,
   escreverLiberado,
   escreverPergunta,
@@ -92,4 +93,10 @@ it("diz quando vai perguntar se a ação funcionou", () => {
   expect(escreverPergunta("2026-12-27")).toBe(
     "No domingo, 27 de dezembro, eu pergunto se funcionou.",
   );
+});
+
+it("lembra a decisão, contando os dias de quem demorou a responder", () => {
+  const acao = { acao: "Estudar às 7h.", perguntarEm: "2026-12-28" };
+  expect(escreverDecisao(acao, "2026-12-28")).toBe("Há 7 dias você decidiu: “Estudar às 7h”.");
+  expect(escreverDecisao(acao, "2027-01-02")).toBe("Há 12 dias você decidiu: “Estudar às 7h”.");
 });

@@ -25,6 +25,9 @@ export type Motivo = (typeof MOTIVOS)[number];
 export const AVALIACOES = ["manter", "rever"] as const;
 export type Avaliacao = (typeof AVALIACOES)[number];
 
+/** Quanto tempo a ação tem para mostrar se funciona. */
+export const DIAS_ATE_PERGUNTAR = 7;
+
 /** Os que só terminam com o motivo, uma frase e a ação preventiva. */
 export const pedeMotivo = (resultado: Resultado) =>
   resultado === "parcial" || resultado === "nao_feito" || resultado === "faltei";
