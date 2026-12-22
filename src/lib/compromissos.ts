@@ -1,6 +1,6 @@
 // As regras dos compromissos. Toda função filtra pelo usuário recebido.
 //
-// O que já terminou é histórico. Um compromisso que terminou só pode ser
+// O que já terminou, ou já tem resultado, é histórico. Um compromisso assim só pode ser
 // remarcado: o bloco antigo fica como estava, e nasce outro no novo horário.
 
 import { and, eq, sql } from "drizzle-orm";
@@ -80,7 +80,8 @@ export async function editarCompromisso(
 
     const atualizarDia = await prepararDia(tx, usuarioId, atual, agora);
 
-    // Cada início tem um bloco só: se o dele já terminou, o horário não volta.
+    // Cada início tem um bloco só: se o dele já terminou ou tem resultado, o
+    // horário não volta.
     const [{ terminou, continuaNoPassado, horarioUsado }] = await tx
       .select({
         terminou: sql<boolean>`${compromissos.termino} <= ${instante(agora)}`,
@@ -88,7 +89,8 @@ export async function editarCompromisso(
         horarioUsado: sql<boolean>`exists (
           select 1 from ${blocos} b
           where b.usuario_id = ${usuarioId} and b.compromisso_id = ${id}
-            and b.inicio = ${novo.inicio} and b.termino <= ${instante(agora)}
+            and b.inicio = ${novo.inicio}
+            and (b.termino <= ${instante(agora)} or b.resultado is not null)
         )`,
       })
       .from(compromissos)

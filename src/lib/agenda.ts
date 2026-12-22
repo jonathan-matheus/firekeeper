@@ -5,6 +5,7 @@ import { and, asc, between, eq, gt, sql, type SQL } from "drizzle-orm";
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO } from "@/lib/blocos";
+import { liberaHorario } from "@/lib/campos-resultado";
 import { acharConflitos } from "@/lib/conflitos";
 import { FUSO, instante, momentoLocal } from "@/lib/fuso";
 import { somarDias } from "@/lib/horario";
@@ -62,10 +63,10 @@ export async function verAgenda(
     };
   });
 
-  // Em minutos, sem os dispensados. A Única Coisa é uma rotina, mas conta à parte.
+  // Em minutos, sem os dispensados nem os compromissos remarcados ou cancelados. A Única Coisa é uma rotina, mas conta à parte.
   const totais = { unicaCoisa: 0, rotina: 0, compromisso: 0 };
   for (const b of lista) {
-    if (b.dispensado) continue;
+    if (b.dispensado || liberaHorario(b.resultado)) continue;
     totais[b.unicaCoisa ? "unicaCoisa" : b.tipo] +=
       (b.termino.getTime() - b.inicio.getTime()) / 60_000;
   }

@@ -157,7 +157,7 @@ export async function ajustarHoje(
       .select({
         inicio: horaLocal(blocos.inicio),
         termino: horaLocal(blocos.termino),
-        terminou: sql<boolean>`${blocos.termino} <= ${instante(agora)}`,
+        terminou: sql<boolean>`${blocos.termino} <= ${instante(agora)} or ${blocos.resultado} is not null`,
       })
       .from(blocos)
       .where(doBloco);

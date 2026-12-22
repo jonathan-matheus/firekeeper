@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda e dos conflitos, a tela de cadastro, a tela Hoje, o detalhe do bloco e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos e dos resultados, a tela de cadastro, a tela Hoje, o detalhe do bloco e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -106,6 +106,9 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `GET /api/agenda` | Os blocos de hoje, de um dia (`?dia=2026-12-23`) ou da semana em que ele cai (`?semana=2026-12-23`). 200 ou 400 |
 | `POST /api/blocos/<id>/conflito` | Resolve o conflito de um bloco de rotina. 200, 400, 404 ou 409 |
 | `DELETE /api/blocos/<id>/conflito?acao=mover` | Desfaz `mover`, `dispensar` ou `manter`. 200, 400, 404 ou 409 |
+| `PUT /api/blocos/<id>/resultado` | Registra ou troca o resultado do bloco. 200, 400, 404 ou 409 |
+| `PUT /api/blocos/<id>/avaliacao` | Responde se a ação preventiva funcionou. 200, 400, 404 ou 409 |
+| `GET /api/acoes` | As ações que esperam essa resposta. 200 |
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
@@ -123,7 +126,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 
 - **`vespera`:** os blocos do dia anterior ao período que passam da meia-noite. Eles continuam pertencendo ao dia em que começaram, e não entram em `dias` nem em `totais`.
 - **`dias`:** todos os dias do período, até os vazios, cada um com `{ dia, unicaCoisaId, blocos }`. O `unicaCoisaId` é o bloco que é A Única Coisa do dia, ou `null`.
-- **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado não entra em nenhuma.
+- **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado, o remarcado e o cancelado não entram em nenhuma.
 - **Período:** a semana vai de segunda a domingo. Dá para ver qualquer dia passado e até um ano à frente.
 - **Horários dos blocos:** `inicio` e `termino` são momentos em UTC (`"2026-12-23T18:00:00.000Z"`), para a tela contar o tempo.
 - **`conflitos`:** cada rotina com um compromisso em cima, como `{ dia, blocoId, compromissoBlocoIds, titulos, encontro, sugestao }`. Os `titulos` são os dos compromissos, e `encontro` é quando o primeiro cai em cima da rotina. A `sugestao` é `{ inicio, termino }`, ou `null` se não houver horário livre no dia.
@@ -136,12 +139,20 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **Sugestão:** o primeiro horário livre depois do atual ou, se não houver, o último antes dele. Não passa da meia-noite nem começa antes do primeiro bloco do dia.
 - **Desfazer:** vale para as três saídas, até o bloco terminar. O movido volta ao horário da rotina, com `movidoDe` vazio.
 
+**Resultado:** `{ "resultado": "feito" }`. As listas ficam em `src/lib/campos-resultado.ts`, e as regras, em `src/lib/resultados.ts`.
+
+- **Rotina:** `feito`, `parcial` ou `nao_feito`. **Compromisso:** `realizado`, `remarcado`, `cancelado` ou `faltei`.
+- **`parcial`, `nao_feito` e `faltei`** exigem também `motivo` (`estourou_o_tempo`, `interrupcao`, `cansaco`, `imprevisto`, `esqueci` ou `planejei_mal`), `motivoTexto` (o que houve) e `acao` (o que será feito diferente), com até 280 caracteres cada texto. Nos outros resultados, esses campos são ignorados.
+- **Quando:** qualquer bloco até o fim de hoje, mesmo antes do horário. De amanhã em diante, só `remarcado` e `cancelado`; os outros respondem 409 `bloco_futuro`. Um bloco dispensado responde 409 `bloco_dispensado`.
+- **Remarcar:** primeiro o resultado `remarcado`, e depois o `PATCH` do compromisso com a nova data. O bloco antigo fica no histórico, e nasce outro.
+- **"Funcionou?":** a resposta traz `perguntarEm`, 7 dias depois do registro. A partir desse dia, a ação aparece em `/api/acoes`, até receber `{ "avaliacao": "manter" }` ou `"rever"`. Antes dele, a resposta é 409 `cedo_demais`. Trocar a ação recomeça os 7 dias; corrigir só o motivo, não.
+
 ## Rotinas, compromissos e blocos
 
 `gerarBlocos()` (`src/lib/blocos.ts`) cria os blocos dos dias pedidos, no fuso America/Maceio. Ela pode rodar várias vezes sem repetir nada.
 
 - **O bloco copia os dados da origem.** Por isso, editar ou excluir uma rotina ou um compromisso não muda o histórico.
-- **Bloco que já terminou nunca muda.** O que ainda não terminou acompanha a origem, a não ser que tenha sido ajustado só naquele dia (`ajustado`). Mesmo ajustado, ele acompanha A Única Coisa da rotina.
+- **Bloco que já terminou, ou que já tem resultado, nunca muda.** O outro acompanha a origem, a não ser que tenha sido ajustado só naquele dia (`ajustado`). Mesmo ajustado, ele acompanha A Única Coisa da rotina.
 - **`vale_desde`:** uma rotina não gera blocos que terminaram antes desse momento. Toda mudança passa por `src/lib/rotinas.ts`, que antes gera os dias passados que não foram abertos e depois atualiza os futuros já gerados.
 - **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
 - **Depois da meia-noite:** se o término for menor que o início, a rotina ou o compromisso termina no dia seguinte, e o bloco pertence ao dia em que começa.

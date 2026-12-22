@@ -6,6 +6,7 @@ import { and, asc, between, eq } from "drizzle-orm";
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO, gerarBlocos, travarAgenda } from "@/lib/blocos";
+import { liberaHorario } from "@/lib/campos-resultado";
 import { emMilissegundos, instante, momentoLocal } from "@/lib/fuso";
 import { somarDias } from "@/lib/horario";
 
@@ -117,7 +118,9 @@ export async function desfazerSaida(
       .from(blocos)
       .where(doBloco);
     if (!bloco) return { situacao: "nao_encontrado" as const };
-    if (bloco.termino.getTime() <= bloco.agora) return { situacao: "bloco_terminado" as const };
+    if (bloco.resultado || bloco.termino.getTime() <= bloco.agora) {
+      return { situacao: "bloco_terminado" as const };
+    }
 
     let mudanca: Partial<typeof blocos.$inferInsert> | undefined;
     if (acao === "mover" && bloco.movidoDe) {
@@ -172,17 +175,21 @@ async function lerOcupados(
       ),
     )
     .orderBy(asc(blocos.inicio), asc(blocos.termino), asc(blocos.id));
-  return { ocupados: lista, agora: lista[0]?.agora ?? 0 };
+  return {
+    ocupados: lista.filter((b) => !liberaHorario(b.resultado)),
+    agora: lista[0]?.agora ?? 0,
+  };
 }
 
 type Ocupado = Awaited<ReturnType<typeof lerOcupados>>["ocupados"][number];
 
-/** Os compromissos em conflito com a rotina. O que já terminou não avisa mais. */
+/** Os compromissos em conflito com a rotina. O que terminou ou tem resultado não avisa mais. */
 function emCimaDe(bloco: Ocupado, ocupados: Ocupado[], agora: number) {
-  if (bloco.tipo !== "rotina" || bloco.termino.getTime() <= agora) return [];
+  if (bloco.tipo !== "rotina" || bloco.resultado || bloco.termino.getTime() <= agora) return [];
   return ocupados.filter(
     (c) =>
       c.tipo === "compromisso" &&
+      !c.resultado &&
       c.termino.getTime() > agora &&
       sobrepoe(bloco, c) &&
       !(c.compromissoId && bloco.mantidoCom.includes(c.compromissoId)),
