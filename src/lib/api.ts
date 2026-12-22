@@ -51,8 +51,10 @@ export function comUsuario<Contexto extends unknown[] = []>(
   ) => Response | Promise<Response>,
 ) {
   return async (pedido: NextRequest, ...contexto: Contexto): Promise<Response> => {
+    // Fora do try: no build, ler o cookie lança um erro do próprio Next, que é
+    // como ele descobre que a rota não pode ficar pronta de antemão.
+    const token = pedido.cookies.get(COOKIE_SESSAO)?.value;
     try {
-      const token = pedido.cookies.get(COOKIE_SESSAO)?.value;
       const usuario = token ? await usuarioDaSessao(db, token) : null;
       if (!usuario) return erroDaApi(401, "sem_sessao", "Entre na sua conta.");
       return await rota(pedido, usuario, ...contexto);
