@@ -10,6 +10,7 @@ import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO, travarAgenda } from "@/lib/blocos";
 import {
+  DIAS_ATE_PERGUNTAR,
   liberaHorario,
   RESULTADOS,
   type Avaliacao,
@@ -20,8 +21,6 @@ import { somarDias } from "@/lib/horario";
 
 /** Só para os testes. Sem ele, vale o relógio do banco. */
 type Opcoes = { agora?: Date };
-
-const DIAS_ATE_PERGUNTAR = 7;
 
 const hojeLocal = (agora?: Date) =>
   sql<string>`(${instante(agora)} at time zone ${FUSO})::date`;
@@ -76,12 +75,12 @@ export async function registrarResultado(
 }
 
 /** As ações que já podem ser avaliadas e ainda não foram, da mais antiga para a mais nova. */
-export function listarAcoes(
+export async function listarAcoes(
   db: Pick<Banco, "select">,
   usuarioId: string,
   { agora }: Opcoes = {},
 ) {
-  return db
+  const lista = await db
     .select({
       blocoId: blocos.id,
       titulo: blocos.titulo,
@@ -100,6 +99,8 @@ export function listarAcoes(
       ),
     )
     .orderBy(asc(blocos.perguntarEm), asc(blocos.resultadoEm), asc(blocos.id));
+  // A consulta só traz quem tem os dois, mas o tipo da coluna não sabe disso.
+  return lista.map((a) => ({ ...a, acao: a.acao!, perguntarEm: a.perguntarEm! }));
 }
 
 /** A resposta de "Funcionou?". Pode ser trocada depois. */
