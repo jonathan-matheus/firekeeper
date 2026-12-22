@@ -162,8 +162,16 @@ body {
   color: var(--cor-texto);
 }
 
-/* Quem usa o teclado precisa ver onde está. */
-:focus-visible {
-  outline: var(--borda-media) solid var(--cor-destaque-texto);
-  outline-offset: 2px;
+/* Com uma folha aberta, a tela de trás não rola. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Quem usa o teclado precisa ver onde está. Fica na camada de base para o campo,
+   que já mostra o foco na borda, poder tirar este contorno com outline-none. */
+@layer base {
+  :focus-visible {
+    outline: var(--borda-media) solid var(--cor-destaque-texto);
+    outline-offset: 2px;
+  }
 }
