@@ -21,6 +21,7 @@ O app, os testes e os comandos rodam no Docker. Comece com `docker compose up -d
 | Criar conta | `docker compose exec app npm run conta criar <e-mail>` |
 | Ativar o hook de pré-commit, uma vez por clone (roda no PC, não no container) | `npm run prepare` |
 | Refazer os ícones do app, se a marca mudar | `docker compose exec app npm run icones` |
+| Testar o envio de e-mail | `docker compose exec app npm run email <e-mail>` |
 | Trocar senha | `docker compose exec app npm run conta senha <e-mail>` |
 
 - O comando `conta` pede a senha num terminal interativo: quem roda é o usuário.
@@ -70,6 +71,8 @@ Toda função nasce como rota da API, e a tela só consome. Não use Server Acti
 ## Armadilhas
 
 - Os arquivos usados por `scripts/conta.ts` (`src/db/`, `src/lib/contas.ts` e `src/lib/senha.ts`) rodam direto no Node, sem o Next: entre eles, importe com caminho relativo e extensão `.ts`, sem `@/`.
+- O mesmo vale para `src/lib/email.ts`, usado por `scripts/email.ts`.
+- O relógio dos lembretes começa junto com o servidor: depois de mudar `src/lib/relogio.ts` ou `src/lib/lembretes.ts`, reinicie o app para valer.
 - Se uma classe do Tailwind não aparecer no desenvolvimento, o cache do CSS ficou velho (acontece ao trocar muitos arquivos de uma vez). Salve o `src/app/globals.css` de novo.
 
 ## Fluxo de trabalho

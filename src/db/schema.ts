@@ -170,6 +170,9 @@ export const blocos = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    // O início que já foi lembrado por e-mail. Se o bloco mudar de horário, ele
+    // fica diferente do início, e sai outro lembrete.
+    lembreteDe: momento("lembrete_de"),
     // Com resultado, o bloco vira histórico, mesmo antes do término.
     resultado: text("resultado", { enum: TODOS_OS_RESULTADOS }),
     resultadoEm: momento("resultado_em"),

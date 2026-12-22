@@ -1,0 +1,1 @@
+ALTER TABLE "blocos" ADD COLUMN "lembrete_de" timestamp with time zone;

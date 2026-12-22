@@ -45,12 +45,12 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 7. **Revisão semanal:** revisa a semana anterior. Mostra o percentual cumprido (feitos sobre o total, sem os dispensados), a comparação com a semana anterior, os números por tipo, o dia a dia, os motivos mais comuns e as ações combinadas há 7 dias, que o usuário marca como "manter" ou "rever".
 8. **Login:** e-mail e senha, com mensagem de erro genérica. Sem tela de cadastro nem de "esqueci a senha": no começo, as contas e as senhas novas são criadas pela linha de comando.
 
-Os **lembretes** no celular também fazem parte da versão 1: sem eles, o app não substitui o Google Calendar.
+Os **lembretes** por e-mail também fazem parte da versão 1: sem eles, o app não substitui o Google Calendar.
 
 ## Base técnica
 
 - Next.js, Drizzle e PostgreSQL, como no Ignitab.
-- Funciona no PC e no celular. PWA com notificações (no iPhone, só com o app instalado na tela de início).
+- Funciona no PC e no celular, e pode ser instalado (PWA). Os lembretes vão por e-mail.
 - Hospedagem na VPS, com HTTPS e **login desde o primeiro dia**.
 - Todo dado pertence a um usuário, para permitir o produto no futuro.
 - Fuso do usuário: America/Maceio.
@@ -70,6 +70,7 @@ docker compose exec app npm run conta senha voce@exemplo.com   # troca a senha e
 docker compose exec app npm test              # testes automáticos, num banco separado
 docker compose exec app npm run lint
 docker compose exec app npm run typecheck
+docker compose exec app npm run email voce@exemplo.com         # testa o envio de e-mail
 docker compose exec app npm run icones        # refaz os ícones do app a partir da marca
 docker compose exec app npm run db:generate   # gera a migração a partir de src/db/schema.ts
 docker compose exec app npm run db:migrate    # aplica no banco
@@ -217,12 +218,26 @@ Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endere�
 
 As contas e os textos ficam em `src/lib/cadastro.ts` e `src/lib/horario.ts`, com testes. As telas chamam a API com `pedir()` (`src/lib/pedir.ts`).
 
+## Lembretes
+
+Vão por e-mail, para o endereço da conta: 5 minutos antes de uma rotina e 10 antes de um compromisso. A chave "Lembrete" do cadastro liga e desliga cada um.
+
+- **Relógio:** o próprio servidor procura o que está na hora, uma vez por minuto (`src/instrumentation.ts` e `src/lib/relogio.ts`). Funciona com o app fechado, porque ele gera os blocos que faltam.
+- **Sem repetir:** o bloco guarda o início já lembrado (`lembrete_de`). Se ele mudar de horário, sai outro lembrete.
+- **Falha no envio:** tenta de novo a cada minuto, até o bloco começar. O que já começou não é mais lembrado. O log mostra só o código do erro.
+- **Não saem:** os do bloco dispensado, do que já tem resultado e do que foi excluído.
+- **Configuração:** as variáveis `SMTP_*` e `EMAIL_REMETENTE` do `.env`. Sem elas, os lembretes ficam desligados, e o log diz isso quando o servidor sobe. Depois de mudar o `.env`, rode `docker compose up -d`.
+- **Teste:** `docker compose exec app npm run email voce@exemplo.com` envia um e-mail na hora.
+- **Só com o servidor ligado:** no PC desligado, nada sai.
+
+As regras ficam em `src/lib/lembretes.ts`, e o texto, em `src/lib/textos-lembrete.ts`, com testes.
+
 ## App instalável
 
 O manifesto fica em `src/app/manifest.ts`, e os ícones, em `public/icones/` e `src/app/` (`favicon.ico` e `apple-icon.png`). Instalado, o app abre em janela própria, sem a barra do navegador.
 
 - **No PC e no Android, com o Chrome:** use "Instalar" na barra de endereço ou no menu.
-- **No iPhone, com o Safari:** Compartilhar e depois "Adicionar à Tela de Início". É obrigatório para receber lembretes.
+- **No iPhone, com o Safari:** Compartilhar e depois "Adicionar à Tela de Início".
 - **Precisa de HTTPS**, menos no `localhost`. Por isso, no celular só dá para instalar depois da publicação.
 - **Sem internet, o app não abre:** ele não guarda telas nem dados no aparelho.
 - **Ícones:** saem da chama da marca com `npm run icones` (`scripts/icones.ts`). Se a marca ou o `--cor-fundo` mudar, atualize também o script ou `src/lib/identidade.ts`.
@@ -261,7 +276,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
 - `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos, agenda e conflitos. Os testes ficam em `__tests__/`.
 - `public/icones/`: os ícones do app instalado.
-- `scripts/`: o comando de contas (`conta.ts`) e o que gera os ícones (`icones.ts`).
+- `scripts/`: os comandos de contas (`conta.ts`), de teste do e-mail (`email.ts`) e dos ícones (`icones.ts`).
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
 - `video/`: apresentação do conceito. `apresentacao.html` é a fonte e `exportar.py` gera o MP4 (precisa de `playwright`, `numpy` e `ffmpeg`). As telas do vídeo são ilustrativas, não o protótipo.
