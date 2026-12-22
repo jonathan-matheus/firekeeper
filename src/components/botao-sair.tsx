@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Botao } from "./botao";
+
 export function BotaoSair() {
   const [falhou, setFalhou] = useState(false);
 
@@ -13,19 +15,15 @@ export function BotaoSair() {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={sair}
-        className="h-11 cursor-pointer rounded-2xl border-2 border-borda bg-superficie px-5 font-bold"
-      >
+    <div className="flex flex-col items-start gap-(--espaco-8)">
+      <Botao tipo="secundario" onClick={sair}>
         Sair
-      </button>
+      </Botao>
       {falhou && (
-        <p role="alert" className="text-sm font-bold text-destaque-texto">
+        <p role="alert" className="texto-rotulo-forte text-destaque-texto">
           Não foi possível sair. Tente de novo.
         </p>
       )}
-    </>
+    </div>
   );
 }

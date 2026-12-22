@@ -1,36 +1,169 @@
 @import "tailwindcss";
 
 /* Tokens do Penpot (conjunto "firekeeper"), com os mesmos nomes: cor.fundo vira
-   --cor-fundo. Por enquanto só os que a tela de Login usa: o resto entra na
-   parte do design system. */
+   --cor-fundo. Mudou lá, muda aqui; e nada de valor novo que não exista lá.
+
+   Como usar nas classes:
+     cor.*      bg-fundo, text-texto-apoio, border-borda
+     canto.*    rounded-grande
+     texto.*    texto-titulo-tela (tamanho, altura da linha, espaçamento e peso)
+     espaco.*   p-(--espaco-16), gap-(--espaco-12)
+     tamanho.*  h-(--tamanho-toque)
+     borda.*    border-(length:--borda-media) */
 :root {
   --cor-fundo: #efe6d6;
   --cor-superficie: #fffaf1;
-  --cor-escuro: #14110e;
-  --cor-borda: #b9ad9c;
-  --cor-destaque: #f07a2e;
-  --cor-destaque-texto: #b8430e;
   --cor-texto: #14110e;
   --cor-texto-apoio: #6b6054;
   --cor-texto-invertido: #efe6d6;
   --cor-texto-invertido-apoio: #cfc3b1;
+  --cor-destaque: #f07a2e;
+  --cor-destaque-texto: #b8430e;
+  --cor-destaque-trilho: #c9601c;
+  --cor-rotina: #f3dcc4;
+  --cor-compromisso: #14110e;
+  --cor-escuro: #14110e;
+  --cor-linha: #e2d6c2;
+  --cor-borda: #b9ad9c;
+  --cor-hoje: #fdf1e0;
+
+  --canto-pequeno: 4px;
+  --canto-medio: 12px;
+  --canto-grande: 16px;
+  --canto-cartao: 24px;
+  --canto-folha: 28px;
+  --canto-circulo: 999px;
+
+  --espaco-4: 4px;
+  --espaco-8: 8px;
+  --espaco-12: 12px;
+  --espaco-16: 16px;
+  --espaco-20: 20px;
+  --espaco-24: 24px;
+  --espaco-32: 32px;
+
+  --borda-fina: 1px;
+  --borda-media: 2px;
+  --borda-forte: 3px;
+
+  --tamanho-icone: 24px;
+  --tamanho-toque: 48px;
+  --tamanho-botao: 54px;
 }
 
 @theme inline {
   --color-fundo: var(--cor-fundo);
   --color-superficie: var(--cor-superficie);
-  --color-escuro: var(--cor-escuro);
-  --color-borda: var(--cor-borda);
-  --color-destaque: var(--cor-destaque);
-  --color-destaque-texto: var(--cor-destaque-texto);
   --color-texto: var(--cor-texto);
   --color-texto-apoio: var(--cor-texto-apoio);
   --color-texto-invertido: var(--cor-texto-invertido);
   --color-texto-invertido-apoio: var(--cor-texto-invertido-apoio);
+  --color-destaque: var(--cor-destaque);
+  --color-destaque-texto: var(--cor-destaque-texto);
+  --color-destaque-trilho: var(--cor-destaque-trilho);
+  --color-rotina: var(--cor-rotina);
+  --color-compromisso: var(--cor-compromisso);
+  --color-escuro: var(--cor-escuro);
+  --color-linha: var(--cor-linha);
+  --color-borda: var(--cor-borda);
+  --color-hoje: var(--cor-hoje);
+
+  --radius-pequeno: var(--canto-pequeno);
+  --radius-medio: var(--canto-medio);
+  --radius-grande: var(--canto-grande);
+  --radius-cartao: var(--canto-cartao);
+  --radius-folha: var(--canto-folha);
+  --radius-circulo: var(--canto-circulo);
+
   --font-sans: var(--font-plus-jakarta-sans);
+}
+
+@utility texto-relogio {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+@utility texto-titulo-pagina {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+@utility texto-titulo-tela {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+@utility texto-titulo-folha {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+}
+@utility texto-titulo-destaque {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+@utility texto-titulo-secao {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-corpo-forte {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-corpo-normal {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+@utility texto-rotulo-forte {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-rotulo-normal {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-legenda-forte {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-legenda-normal {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+@utility texto-mini {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
+}
+
+/* Quem usa o teclado precisa ver onde está. */
+:focus-visible {
+  outline: var(--borda-media) solid var(--cor-destaque-texto);
+  outline-offset: 2px;
 }
