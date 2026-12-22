@@ -57,7 +57,7 @@ Os **lembretes** no celular também fazem parte da versão 1: sem eles, o app n�
 
 ## Como rodar
 
-Precisa só do Docker. Na primeira vez, crie o `.env` (`cp .env.example .env && chmod 600 .env`) e troque a senha. Depois de subir, rode o `db:migrate` e crie a sua conta.
+Precisa do Docker e, para o editor e o hook de pré-commit, do NVM: `nvm use` escolhe o Node do `.nvmrc`. Na primeira vez, crie o `.env` (`cp .env.example .env && chmod 600 .env`) e troque a senha. Depois de subir, rode o `db:migrate` e crie a sua conta.
 
 ```bash
 docker compose up -d                          # app em http://localhost:3200
@@ -74,6 +74,7 @@ docker compose exec app npm run db:generate   # gera a migração a partir de sr
 docker compose exec app npm run db:migrate    # aplica no banco
 ```
 
+- **Hook de pré-commit:** o Husky roda o lint e todos os testes antes de cada commit, no container, e cancela o commit se algo falhar. Ative uma vez por clone, no PC, com `nvm use && npm run prepare` (depois do primeiro `docker compose up -d`, que instala as dependências). O hook fica em `.husky/pre-commit`.
 - **Banco:** PostgreSQL 18 em `127.0.0.1:5434`, para usar com DBeaver ou `psql`.
 - **Teste rápido:** http://localhost:3200/api/saude diz se o app fala com o banco.
 - **Só no PC:** este é o ambiente de desenvolvimento, então as portas ficam em `127.0.0.1`.

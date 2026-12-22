@@ -35,7 +35,7 @@ services:
       retries: 10
 
   app:
-    # O Next.js 16 não roda no Node 18 do PC, por isso o app roda aqui.
+    # Ao trocar a versão principal do Node, mude também o .nvmrc.
     image: node:24.22.3-bookworm-slim
     container_name: firekeeper-app
     restart: unless-stopped

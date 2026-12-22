@@ -47,3 +47,6 @@ __pycache__/
 .claude/settings.local.json
 # Criada pela extensão GitHub Copilot modernization do VS Code
 /.github/modernize/
+
+# Plano de desenvolvimento, só local
+/PLANO.md

@@ -1,0 +1,20 @@
+# Roda antes de cada commit. Se o lint ou algum teste falhar, o commit não é feito.
+#
+# Os dois rodam no container, que já tem o Node certo e o acesso ao banco: um
+# commit feito pelo editor pode não carregar o NVM. O -T é necessário, porque o
+# Git não oferece um terminal interativo aos hooks.
+
+if [ -z "$(docker compose ps --status running --quiet app)" ]; then
+  echo "Commit cancelado: o app não está rodando. Suba com: docker compose up -d"
+  exit 1
+fi
+
+docker compose exec -T app npm run lint || {
+  echo "Commit cancelado: o lint falhou."
+  exit 1
+}
+
+docker compose exec -T app npm test || {
+  echo "Commit cancelado: os testes falharam."
+  exit 1
+}
