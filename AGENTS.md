@@ -59,12 +59,16 @@ Toda função nasce como rota da API, e a tela só consome. Não use Server Acti
 
 ## Telas
 
-- O desenho vem do Penpot. Use só os tokens e componentes do design system, que viram variáveis CSS com os mesmos nomes (`cor.fundo` é `--cor-fundo`). Se faltar algo, avise antes de inventar.
+- O desenho vem do Penpot. Use só os tokens e componentes do design system. Se faltar algo, avise antes de inventar.
+- **Tokens:** ficam em `src/app/globals.css`, com os mesmos nomes (`cor.fundo` é `--cor-fundo`). O topo do arquivo mostra a classe de cada grupo, como `bg-fundo`, `rounded-grande`, `texto-titulo-tela` e `p-(--espaco-16)`.
+- **Componentes:** ficam em `src/components/`, um arquivo por componente do Penpot. Procure ali antes de criar outro. http://localhost:3200/design-system mostra todos juntos (só no desenvolvimento): inclua lá os novos.
+- **Tela nova de quem já entrou:** vai em `src/app/(app)/`, que já traz a navegação, e começa com o `Cabecalho`.
 - Toda tela funciona no celular e no PC.
 
 ## Armadilhas
 
 - Os arquivos usados por `scripts/conta.ts` (`src/db/`, `src/lib/contas.ts` e `src/lib/senha.ts`) rodam direto no Node, sem o Next: entre eles, importe com caminho relativo e extensão `.ts`, sem `@/`.
+- Se uma classe do Tailwind não aparecer no desenvolvimento, o cache do CSS ficou velho (acontece ao trocar muitos arquivos de uma vez). Salve o `src/app/globals.css` de novo.
 
 ## Fluxo de trabalho
 
