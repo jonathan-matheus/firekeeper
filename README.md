@@ -98,7 +98,7 @@ docker compose exec app npm run db:migrate    # aplica no banco
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
-- **Sessão:** vale 30 dias. O cookie leva um token aleatório, e o banco guarda só o hash dele.
+- **Sessão:** vale 30 dias. A tela não tem botão de sair, porque o app é de uso pessoal; para encerrar as sessões, troque a senha ou use `DELETE /api/sessao`. O cookie leva um token aleatório, e o banco guarda só o hash dele.
 - **Tentativas:** em 15 minutos, 5 falhas do mesmo e-mail no mesmo endereço, 20 do mesmo endereço ou 50 do mesmo e-mail bloqueiam o login. Libera sozinho.
 - **Endereço de quem entra:** vem do último item do `X-Forwarded-For`. Na VPS, o app precisa ficar atrás do Caddy, que escreve esse cabeçalho.
 - **Rota ou página nova:** a rota da API usa `comUsuario()` (`src/lib/api.ts`), e a página chama `exigirUsuario()` (`src/lib/sessao-atual.ts`). As duas filtram pelo id do usuário recebido. O `src/proxy.ts` só vê se o cookie existe.
