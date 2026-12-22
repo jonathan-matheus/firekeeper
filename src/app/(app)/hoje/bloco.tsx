@@ -14,6 +14,9 @@ export type BlocoDoDia = {
   inicio: Date;
   termino: Date;
   titulo: string;
+  descricao: string;
+  local: string;
+  pessoas: string[];
   unicaCoisa: boolean;
   dispensado: boolean;
 };
@@ -24,24 +27,25 @@ export const nomeDoTipo = (bloco: BlocoDoDia) =>
   bloco.unicaCoisa ? "A Única Coisa" : bloco.tipo === "rotina" ? "Rotina" : "Compromisso";
 
 /**
- * Leva à edição, até existir o detalhe do bloco. Se a rotina ou o compromisso
- * foi excluído, só resta o histórico, sem ter para onde ir.
+ * Abre o detalhe. A área de toque cobre o cartão ou a linha inteira, que
+ * precisa ser "relative", sem envolver o botão "Entrar": um link não pode
+ * ficar dentro de outro.
  */
 export function LinkDoBloco({
   bloco,
-  className,
+  className = "",
   children,
 }: {
   bloco: BlocoDoDia;
-  className: string;
+  className?: string;
   children: ReactNode;
 }) {
-  const busca = bloco.rotinaId
-    ? `?rotina=${bloco.rotinaId}`
-    : bloco.compromissoId && `?compromisso=${bloco.compromissoId}`;
-  if (!busca) return <div className={className}>{children}</div>;
   return (
-    <Link href={`/${busca}`} scroll={false} className={className}>
+    <Link
+      href={`/?bloco=${bloco.id}`}
+      scroll={false}
+      className={`after:absolute after:inset-0 ${className}`}
+    >
       {children}
     </Link>
   );

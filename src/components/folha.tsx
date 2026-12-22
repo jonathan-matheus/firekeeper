@@ -7,6 +7,8 @@ import { BotaoIcone } from "./botao-icone";
 type Props = {
   titulo: string;
   apoio?: string;
+  /** Fica acima do título, ao lado do botão de fechar. */
+  etiqueta?: ReactNode;
   /**
    * Ocupa a tela toda no celular e não fecha com um clique fora, para ninguém
    * perder o que digitou. É a do formulário.
@@ -22,7 +24,7 @@ type Props = {
  * Sobe de baixo, no celular, e abre à direita, no PC, sem sair da tela de trás.
  * É um <dialog>: o navegador prende o foco nela e a fecha com o Esc.
  */
-export function Folha({ titulo, apoio, cheia, aoFechar, children, rodape }: Props) {
+export function Folha({ titulo, apoio, etiqueta, cheia, aoFechar, children, rodape }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const idDoTitulo = useId();
 
@@ -31,6 +33,14 @@ export function Folha({ titulo, apoio, cheia, aoFechar, children, rodape }: Prop
   }, []);
 
   const lados = cheia ? "px-(--espaco-20) lg:px-(--espaco-24)" : "px-(--espaco-24)";
+  const cabecalho = (
+    <>
+      <h2 id={idDoTitulo} className="texto-titulo-folha wrap-anywhere">
+        {titulo}
+      </h2>
+      {apoio && <p className="mt-(--espaco-4) texto-rotulo-normal text-texto-apoio">{apoio}</p>}
+    </>
+  );
   return (
     <dialog
       ref={dialogo}
@@ -61,14 +71,9 @@ export function Folha({ titulo, apoio, cheia, aoFechar, children, rodape }: Prop
         />
       )}
       <header
-        className={`flex shrink-0 items-start justify-between gap-(--espaco-12) lg:pt-(--espaco-32) ${cheia ? "pt-[52px]" : "pt-7"} ${lados}`}
+        className={`flex shrink-0 justify-between gap-(--espaco-12) ${etiqueta ? "items-center" : "items-start"} lg:pt-(--espaco-32) ${cheia ? "pt-[52px]" : "pt-7"} ${lados}`}
       >
-        <div className="min-w-0 pt-(--espaco-4)">
-          <h2 id={idDoTitulo} className="texto-titulo-folha">
-            {titulo}
-          </h2>
-          {apoio && <p className="mt-(--espaco-4) texto-rotulo-normal text-texto-apoio">{apoio}</p>}
-        </div>
+        {etiqueta ?? <div className="min-w-0 pt-(--espaco-4)">{cabecalho}</div>}
         <BotaoIcone
           icone="fechar"
           rotulo="Fechar"
@@ -76,14 +81,15 @@ export function Folha({ titulo, apoio, cheia, aoFechar, children, rodape }: Prop
           onClick={aoFechar}
         />
       </header>
+      {etiqueta && <div className={`shrink-0 pt-3.5 ${lados}`}>{cabecalho}</div>}
       <div
-        className={`min-h-0 flex-1 overflow-y-auto ${cheia ? "pt-(--espaco-16) pb-(--espaco-20)" : "pt-7 pb-(--espaco-32)"} ${lados}`}
+        className={`min-h-0 flex-1 overflow-y-auto ${cheia ? "pt-(--espaco-16) pb-(--espaco-20)" : `${etiqueta ? "pt-[22px]" : "pt-7"} ${rodape ? "pb-(--espaco-12)" : "pb-(--espaco-32)"}`} ${lados}`}
       >
         {children}
       </div>
       {rodape && (
         <footer
-          className={`flex shrink-0 gap-(--espaco-12) pt-(--espaco-12) pb-(--espaco-16) lg:pb-7 ${lados}`}
+          className={`flex shrink-0 gap-(--espaco-12) pt-(--espaco-12) lg:pb-7 ${cheia ? "pb-(--espaco-16)" : "pb-(--espaco-32)"} ${lados}`}
         >
           {rodape}
         </footer>

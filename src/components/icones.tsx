@@ -19,6 +19,15 @@ const DESENHOS = {
   lapis: <path d="m6 18 .8-3.2L16 5.6 18.4 8l-9.2 9.2L6 18Z" />,
   mais: <path d="M12 5v14M5 12h14" />,
   fechar: <path d="m7 7 10 10M17 7 7 17" />,
+  video: (
+    <>
+      <rect x="4" y="7" width="10" height="10" rx="3" />
+      <path d="m15 11 6-3v8l-6-3" />
+    </>
+  ),
+  link: (
+    <path d="M14 5h5v5M19 5l-8 8M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+  ),
   feito: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 };
 
