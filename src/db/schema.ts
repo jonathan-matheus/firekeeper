@@ -22,6 +22,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { AVALIACOES, MOTIVOS, TODOS_OS_RESULTADOS } from "../lib/campos-resultado.ts";
+
 const momento = (nome: string) => timestamp(nome, { withTimezone: true });
 
 export const usuarios = pgTable(
@@ -168,6 +170,16 @@ export const blocos = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    // Com resultado, o bloco vira histórico, mesmo antes do término.
+    resultado: text("resultado", { enum: TODOS_OS_RESULTADOS }),
+    resultadoEm: momento("resultado_em"),
+    // Só em parcial, não feito e faltei, e sempre juntos.
+    motivo: text("motivo", { enum: MOTIVOS }),
+    motivoTexto: text("motivo_texto"),
+    acao: text("acao"),
+    // O dia em que o app pergunta se a ação funcionou, e a resposta.
+    perguntarEm: date("perguntar_em"),
+    avaliacao: text("avaliacao", { enum: AVALIACOES }),
     criadoEm: momento("criado_em").notNull().defaultNow(),
   },
   (t) => [
@@ -181,6 +193,30 @@ export const blocos = pgTable(
     check(
       "blocos_origem_do_tipo",
       sql`case ${t.tipo} when 'rotina' then ${t.compromissoId} is null else ${t.rotinaId} is null end`,
+    ),
+    // As ações que esperam resposta são poucas, no meio de todo o histórico.
+    index("blocos_acoes_abertas_idx")
+      .on(t.usuarioId, t.perguntarEm)
+      .where(sql`${t.acao} is not null and ${t.avaliacao} is null`),
+    check(
+      "blocos_resultado_do_tipo",
+      sql`${t.resultado} is null or case ${t.tipo}
+        when 'rotina' then ${t.resultado} in ('feito', 'parcial', 'nao_feito')
+        else ${t.resultado} in ('realizado', 'remarcado', 'cancelado', 'faltei') end`,
+    ),
+    check("blocos_resultado_com_momento", sql`num_nonnulls(${t.resultado}, ${t.resultadoEm}) <> 1`),
+    check(
+      "blocos_motivo_valido",
+      sql`${t.motivo} in ('estourou_o_tempo', 'interrupcao', 'cansaco', 'imprevisto', 'esqueci', 'planejei_mal')`,
+    ),
+    check(
+      "blocos_motivo_quando_pede",
+      sql`num_nonnulls(${t.motivo}, ${t.motivoTexto}, ${t.acao}, ${t.perguntarEm})
+        = case when ${t.resultado} in ('parcial', 'nao_feito', 'faltei') then 4 else 0 end`,
+    ),
+    check(
+      "blocos_avaliacao_valida",
+      sql`${t.avaliacao} is null or (${t.avaliacao} in ('manter', 'rever') and ${t.acao} is not null)`,
     ),
   ],
 );

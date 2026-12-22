@@ -4,7 +4,7 @@
 // - bloco que falta é criado;
 // - bloco que ainda não terminou acompanha a origem: muda ou sai junto com ela,
 //   a não ser que tenha sido ajustado só naquele dia;
-// - bloco que já terminou nunca muda.
+// - bloco que já terminou, ou que já tem resultado, nunca muda.
 //
 // As contas de fuso ficam no PostgreSQL, que já tem os dados de cada um.
 
@@ -41,6 +41,12 @@ export const COLUNAS_BLOCO = {
   ajustado: blocos.ajustado,
   movidoDe: blocos.movidoDe,
   dispensado: blocos.dispensado,
+  resultado: blocos.resultado,
+  motivo: blocos.motivo,
+  motivoTexto: blocos.motivoTexto,
+  acao: blocos.acao,
+  perguntarEm: blocos.perguntarEm,
+  avaliacao: blocos.avaliacao,
 };
 
 type Periodo = {
@@ -62,6 +68,8 @@ export async function gerarBlocos(
   { de, ate = de, agora }: Periodo,
 ) {
   const instante = instanteDe(agora);
+  // O que ainda pode mudar.
+  const aberto = sql`(b.termino > ${instante} and b.resultado is null)`;
 
   const daRotina = sql`(
     select r.*, d.dia::date as dia, h.inicio_em, h.termino_em,
@@ -97,7 +105,7 @@ export async function gerarBlocos(
       delete from ${blocos} b
       where b.usuario_id = ${usuarioId}
         and b.dia between ${de}::date and ${ate}::date
-        and b.termino > ${instante}
+        and ${aberto}
         and (
           (b.rotina_id is null and b.compromisso_id is null)
           or (
@@ -116,11 +124,11 @@ export async function gerarBlocos(
       update ${blocos} b set unica_coisa = false
       where b.usuario_id = ${usuarioId}
         and b.dia between ${de}::date and ${ate}::date
-        and b.termino > ${instante}
+        and ${aberto}
         and b.ajustado and b.unica_coisa
     `);
 
-    // Se A Única Coisa do dia já terminou, ela não muda mais: uma troca feita
+    // Se A Única Coisa do dia já terminou ou tem resultado, ela não muda mais: uma troca feita
     // depois disso só vale a partir do próximo dia.
     await tx.execute(sql`
       insert into ${blocos} as b
@@ -129,7 +137,7 @@ export async function gerarBlocos(
         unica_coisa and not exists (
           select 1 from ${blocos} p
           where p.usuario_id = o.usuario_id and p.dia = o.dia
-            and p.unica_coisa and p.termino <= ${instante}
+            and p.unica_coisa and (p.termino <= ${instante} or p.resultado is not null)
         )
       from ${daRotina} o
       on conflict (rotina_id, dia) do update set
@@ -140,7 +148,7 @@ export async function gerarBlocos(
         titulo = case when b.ajustado then b.titulo else excluded.titulo end,
         descricao = case when b.ajustado then b.descricao else excluded.descricao end,
         unica_coisa = excluded.unica_coisa
-      where b.termino > ${instante}
+      where ${aberto}
     `);
 
     await tx.execute(sql`
@@ -154,7 +162,7 @@ export async function gerarBlocos(
         descricao = excluded.descricao,
         local = excluded.local,
         pessoas = excluded.pessoas
-      where not b.ajustado and b.termino > ${instante}
+      where not b.ajustado and ${aberto}
     `);
   });
 }
