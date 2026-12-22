@@ -1,0 +1,49 @@
+# Segredos: o .env nunca vai para o Git; o modelo, sim
+.env*
+!.env.example
+*.pem
+*.key
+
+# Dados locais do PostgreSQL (docker compose)
+/data/
+
+# Backups e cópias do banco (as migrações .sql de drizzle/ vão para o Git)
+/backups/
+*.dump
+*.sql.gz
+
+# Dependências
+node_modules/
+
+# Next.js: build e arquivos gerados
+/.next/
+/out/
+/build/
+next-env.d.ts
+*.tsbuildinfo
+# Criada pelo Next dentro do Docker, para a preferência de telemetria
+/cache/
+
+# Testes
+/coverage/
+/test-results/
+/playwright-report/
+
+# Logs
+*.log
+*.log.*
+
+# Python (scripts de apoio)
+__pycache__/
+.venv/
+
+# Editor, sistema e ferramentas
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~
+# Configuração pessoal do Claude Code
+.claude/settings.local.json
+# Criada pela extensão GitHub Copilot modernization do VS Code
+/.github/modernize/

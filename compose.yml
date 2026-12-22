@@ -1,0 +1,61 @@
+# Firekeeper · ambiente de desenvolvimento (no PC).
+#
+# Sobe o app Next.js com Node 24 e o PostgreSQL:
+#   docker compose up -d      → app em http://localhost:3200
+#   docker compose logs -f app
+#   docker compose down       → para tudo (os dados ficam em ./data)
+#
+# As portas ficam só em 127.0.0.1: enquanto o login não existir, nada disto
+# pode ser aberto na rede ou na internet.
+
+services:
+  db:
+    # Versão fixa, nunca "latest": atualizar o PostgreSQL de versão principal
+    # exige migrar os dados.
+    image: postgres:18.7-bookworm
+    container_name: firekeeper-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # A partir do PostgreSQL 18, os dados ficam em /var/lib/postgresql/18/docker,
+      # por isso o volume aponta para /var/lib/postgresql.
+      # :Z ajusta o rótulo do SELinux (Fedora).
+      - ./data/postgres:/var/lib/postgresql:Z
+    ports:
+      # Só para ferramentas no PC (DBeaver, psql). O app usa a rede interna.
+      # 5434, porque a 5432 e a 5433 já são de outros projetos.
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    # O Next.js 16 não roda no Node 18 do PC, por isso o app roda aqui.
+    image: node:24.22.3-bookworm-slim
+    container_name: firekeeper-app
+    restart: unless-stopped
+    # Mesmo usuário do PC, para os arquivos criados (node_modules, .next)
+    # não ficarem com dono root.
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    # Instala as dependências (rápido quando já estão instaladas) e
+    # sobe o servidor de desenvolvimento ouvindo dentro do container.
+    command: sh -c "npm install --no-fund --no-audit && npm run dev -- -H 0.0.0.0 -p 3000"
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+      NEXT_TELEMETRY_DISABLED: "1"
+      # "db" é o nome do serviço acima, na rede interna do compose.
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - ./:/app:Z
+    ports:
+      - "127.0.0.1:3200:3000"
+    depends_on:
+      db:
+        condition: service_healthy
