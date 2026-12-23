@@ -4,10 +4,10 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-23
+
 ### Novidades
 - **Outro motivo:** ao encerrar um bloco, "Outro" abre um campo para escrever o seu motivo. Depois de escrito 3 vezes, ele aparece entre as opções. Na Revisão, cada um conta com o próprio nome.
-
-### Mudanças
 - **Motivos prontos com um toque:** o texto só é pedido em "Outro".
 
 ## [1.1.0] - 2026-12-23
