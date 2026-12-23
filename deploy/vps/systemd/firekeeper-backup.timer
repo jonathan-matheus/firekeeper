@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diário do Firekeeper às 03:40 (Maceió)
+
+[Timer]
+# Depois dos outros backups da VPS (das 03:00 às 03:30), para não pesarem juntos.
+OnCalendar=*-*-* 03:40:00 America/Maceio
+Persistent=true
+
+[Install]
+WantedBy=timers.target

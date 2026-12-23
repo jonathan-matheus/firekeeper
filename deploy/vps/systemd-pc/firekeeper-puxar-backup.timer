@@ -1,0 +1,11 @@
+[Unit]
+Description=Cópia diária dos backups do Firekeeper (VPS) para o PC
+
+[Timer]
+# Depois do backup das 03:40 na VPS. Se o PC estava desligado, roda ao ligar.
+OnCalendar=*-*-* 12:55:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

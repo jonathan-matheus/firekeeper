@@ -8,6 +8,7 @@
 node_modules
 cache
 data
+deploy
 backups
 telas
 testes
