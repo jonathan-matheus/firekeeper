@@ -165,6 +165,7 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 
 - **Cartão em destaque:** o bloco que está acontecendo, com o tempo que resta. Se houver dois, vale A Única Coisa e, depois, o que começou por último. Sem nenhum, mostra quanto falta para A Única Coisa. Só ela é laranja: os outros usam a cor do tipo.
 - **O dia:** uma lista, no celular, sem repetir o bloco do cartão; uma linha do tempo por hora, no PC, da primeira à última hora ocupada.
+- **Largura, no PC:** a coluna da direita só existe quando há cartão em destaque ou o "Funcionou?". Sem eles, a linha do tempo ocupa a tela toda.
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
 - **Resultados:** o bloco encerrado sai do cartão e mostra o resultado na lista e na linha do tempo. O remarcado e o cancelado ficam apagados, como o dispensado.
