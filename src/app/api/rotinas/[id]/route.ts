@@ -36,6 +36,7 @@ export const PATCH = comUsuario(async (pedido, usuario, contexto: Contexto) => {
   if (corpo.vale === "hoje_em_diante") {
     const resultado = await editarRotina(db, usuario.id, id, campos, {
       trocarUnicaCoisa: corpo.trocarUnicaCoisa === true,
+      juntarUnicaCoisa: corpo.juntarUnicaCoisa === true,
     });
     if (resultado.situacao !== "editada") return respostaDaRecusa(resultado);
     return NextResponse.json({ rotina: resultado.rotina });

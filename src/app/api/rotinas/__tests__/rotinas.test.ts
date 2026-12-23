@@ -105,6 +105,20 @@ it("diz qual já é A Única Coisa e só troca com a confirmação", async () =>
   expect((await depois.json()).rotina.diasUnicaCoisa).toEqual([1]);
 });
 
+it("junta com a que já é A Única Coisa, ao criar e ao editar", async () => {
+  const proposta = await criada({ titulo: "Proposta", diasUnicaCoisa: [1, 2] });
+  const outra = { ...NOVA, titulo: "Proposta à tarde", diasUnicaCoisa: [2] };
+  const erro = await esperarErro(await criar(outra), 409, "unica_coisa_ocupada");
+  expect(erro.podeJuntar).toBe(true);
+  expect((await criar({ ...outra, juntarUnicaCoisa: true })).status).toBe(201);
+
+  const { id } = await criada({ titulo: "Proposta à noite" });
+  const mudanca = { vale: "hoje_em_diante", diasUnicaCoisa: [1], juntarUnicaCoisa: true };
+  expect((await editar(id, mudanca)).status).toBe(200);
+  const depois = await VER(pedido("GET", ana), com(proposta.id));
+  expect((await depois.json()).rotina.diasUnicaCoisa).toEqual([1, 2]);
+});
+
 describe("recusa", () => {
   it.each([
     ["corpo que não é um objeto", []],

@@ -149,6 +149,14 @@ describe("textosDaTroca", () => {
     });
   });
 
+  it("não repete o dia ocupado por duas rotinas que são a mesma coisa", () => {
+    const conflitos = [
+      { id: "a", titulo: "Curso cedo", dias: [2] },
+      { id: "b", titulo: "Curso à tarde", dias: [2] },
+    ];
+    expect(textosDaTroca(nova, conflitos).trocarApoio).toBe("Só na terça");
+  });
+
   it("com mais de uma rotina, e um dia que continua livre", () => {
     const rotina = { ...nova, diasSemana: [0, 2, 4], diasUnicaCoisa: [0, 2, 4] };
     const conflitos = [

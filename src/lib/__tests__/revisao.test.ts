@@ -95,6 +95,20 @@ it("os números batem com uma semana conferida à mão", async () => {
   expect(r.dias[6].dia).toBe("2026-12-20");
 });
 
+it("A Única Coisa conta por dia, e só com todos os blocos dela feitos", async () => {
+  const unica = { unicaCoisa: true };
+  await bloco("2026-12-14", unica);
+  await bloco("2026-12-14", { ...unica, hora: 14 });
+  await bloco("2026-12-15", unica);
+  await bloco("2026-12-15", { ...unica, hora: 14, resultado: "nao_feito" });
+  await bloco("2026-12-16", unica);
+  await bloco("2026-12-16", { ...unica, hora: 14, resultado: null, dispensado: true });
+  expect(await ver()).toMatchObject({
+    unicaCoisa: { feitos: 2, total: 3 },
+    rotinas: { feitos: 4, total: 5 },
+  });
+});
+
 describe("o que entra na conta", () => {
   /** Vale desde o começo da semana passada. */
   const criar = (dados = {}, agora = new Date("2026-12-14T00:00:00-03:00")) =>

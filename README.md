@@ -12,7 +12,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 - **Compromisso:** normalmente único. Tem título, descrição, data, início, término, local ou link e pessoas.
 - **Bloco:** a ocorrência de uma rotina ou de um compromisso num dia. É o bloco que guarda o resultado.
 - **Time box:** o horário de término é um limite. Quando acaba, o bloco encerra e pede o resultado.
-- **A Única Coisa:** o bloco mais importante do dia, sempre em destaque.
+- **A Única Coisa:** a coisa mais importante do dia, sempre em destaque. É uma só, mas pode ocupar mais de um horário: estudar de manhã e à tarde são duas rotinas e a mesma coisa.
 
 ## Regras
 
@@ -124,7 +124,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 
 - **"De hoje em diante"** devolve `{ rotina }`. O que já terminou não muda.
 - **"Só hoje"** aceita título, descrição e horários, e devolve `{ bloco }`. Responde 409 `sem_bloco_hoje` se a rotina não cair hoje, ou `bloco_terminado` se o bloco de hoje já tiver acabado.
-- **A Única Coisa:** se outra rotina já for a única em algum dos dias, a resposta é 409 `unica_coisa_ocupada`, com `conflitos: [{ id, titulo, dias }]`, e nada é salvo. Para trocar, repita o pedido com `trocarUnicaCoisa: true`: a outra deixa de ser a única só nesses dias.
+- **A Única Coisa:** se outra rotina já for a única em algum dos dias, a resposta é 409 `unica_coisa_ocupada`, com `conflitos: [{ id, titulo, dias }]`, e nada é salvo. Para trocar, repita o pedido com `trocarUnicaCoisa: true`: a outra deixa de ser a única só nesses dias. Se for a mesma coisa em outro horário, repita com `juntarUnicaCoisa: true`: as duas ficam ligadas e valem no mesmo dia. Só dá para juntar se a resposta trouxe `podeJuntar: true`, ou seja, se os conflitos não são com coisas diferentes.
 
 **Campos do compromisso:** `titulo`, `descricao`, `dia` (`"2026-12-23"`), `inicio` e `termino` (`"15:00"`), `local` (um endereço ou um link), `pessoas` (lista de nomes) e `lembrete`. Para criar, são obrigatórios o título, o dia e os horários. Na edição, vão só os que mudam. Não há uma lista de compromissos: eles aparecem na agenda.
 
@@ -133,7 +133,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 **Agenda:** devolve `{ hoje, de, ate, vespera, dias, totais, conflitos }`. Abrir um dia gera os blocos dele.
 
 - **`vespera`:** os blocos do dia anterior ao período que passam da meia-noite. Eles continuam pertencendo ao dia em que começaram, e não entram em `dias` nem em `totais`.
-- **`dias`:** todos os dias do período, até os vazios, cada um com `{ dia, unicaCoisaId, blocos }`. O `unicaCoisaId` é o bloco que é A Única Coisa do dia, ou `null`.
+- **`dias`:** todos os dias do período, até os vazios, cada um com `{ dia, unicaCoisaId, blocos }`. O `unicaCoisaId` é o primeiro bloco de A Única Coisa do dia, ou `null`: os outros têm `unicaCoisa: true`.
 - **`totais`:** os minutos de `unicaCoisa`, `rotina` e `compromisso` no período. A Única Coisa não entra na conta de rotina, e o bloco dispensado, o remarcado e o cancelado não entram em nenhuma.
 - **Período:** a semana vai de segunda a domingo. Dá para ver qualquer dia passado e até um ano à frente.
 - **Horários dos blocos:** `inicio` e `termino` são momentos em UTC (`"2026-12-23T18:00:00.000Z"`), para a tela contar o tempo.
@@ -168,7 +168,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 
 - **O que conta:** o bloco que já terminou ou já tem resultado. O que terminou sem resultado entra no total e aparece em `cumprido.semResultado`. Os dispensados, os remarcados e os cancelados não entram.
 - **Percentual:** feitos e realizados sobre o total. Sem nenhum bloco, é `null`, e não zero. A `anterior.diferenca` é em pontos.
-- **`unicaCoisa`** já está dentro de `rotinas`. Em `naoFeitos`, entram também as faltas.
+- **`unicaCoisa`** conta dias, e não blocos: o dia só é cumprido com todos os blocos dela feitos, e só entra na conta quando o último termina ou tem resultado. Os blocos já estão dentro de `rotinas`. Em `naoFeitos`, entram também as faltas.
 - **`motivos`:** do mais comum para o menos comum. O `horario` só vem quando o motivo se repete numa janela de até 3 horas.
 - **`acoes`:** as combinadas nos blocos daquela semana, já avaliadas ou não. `podeAvaliar` diz se os 7 dias passaram.
 
@@ -179,7 +179,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **O bloco copia os dados da origem.** Por isso, editar ou excluir uma rotina ou um compromisso não muda o histórico.
 - **Bloco que já terminou, ou que já tem resultado, nunca muda.** O outro acompanha a origem, a não ser que tenha sido ajustado só naquele dia (`ajustado`). Mesmo ajustado, ele acompanha A Única Coisa da rotina.
 - **`vale_desde`:** uma rotina não gera blocos que terminaram antes desse momento. Toda mudança passa por `src/lib/rotinas.ts`, que antes gera os dias passados que não foram abertos e depois atualiza os futuros já gerados.
-- **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. O banco não impede duas no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
+- **A Única Coisa:** a rotina guarda em quais dias da semana ela é a única (`dias_unica_coisa`), porque a troca com outra rotina vale só nos dias em que as duas coincidem. As rotinas que são a mesma coisa têm o mesmo `unica_grupo` e podem coincidir. Desligar A Única Coisa numa delas desfaz a ligação. O banco não impede duas coisas diferentes no mesmo dia: quem recusa é `src/lib/rotinas.ts`. Se a única do dia já terminou, a troca só vale a partir do próximo dia.
 - **Depois da meia-noite:** se o término for menor que o início, a rotina ou o compromisso termina no dia seguinte, e o bloco pertence ao dia em que começa.
 
 ## Tela Hoje
@@ -255,7 +255,7 @@ Fica em `src/app/(app)/revisao/` e abre na semana passada. As setas trocam a sem
 Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endereço: `?novo`, `?rotina=<id>` ou `?compromisso=<id>`. Por isso, o botão de voltar fecha, e qualquer tela abre a edição com um link.
 
 - **Horários:** a pessoa digita `7`, `7h30`, `07:30` ou `730`, e o campo mostra o que o app entendeu (`7h30`).
-- **A Única Coisa:** a chave vale para todos os dias da rotina. Se outra já ocupa algum deles, a folha "Trocar A Única Coisa?" abre ao salvar, e as duas saídas já salvam.
+- **A Única Coisa:** a chave vale para todos os dias da rotina. Se outra já ocupa algum deles, a folha "Trocar A Única Coisa?" abre ao salvar, com as saídas trocar, "É a mesma coisa" e manter. Todas já salvam. "É a mesma coisa" não aparece se os dias são de coisas diferentes.
 - **"Só hoje"** mostra os dados do bloco de hoje, sem perder o que já foi digitado.
 - **"Desfazer"**, depois de criar, exclui o bloco novo e devolve A Única Coisa a quem a perdeu na troca.
 - **Com quem:** os nomes são separados por vírgula ou por "e".

@@ -94,8 +94,8 @@ export async function verRevisao(
         diferenca: percentual === null || anterior === null ? null : percentual - anterior,
       },
       dispensados: daSemana.filter((b) => b.dispensado).length,
-      // Ela é uma rotina, e por isso conta nas duas linhas.
-      unicaCoisa: contar(naConta.filter((b) => b.unicaCoisa)),
+      // Em dias, e não em blocos. Ela é uma rotina, e por isso conta nas duas linhas.
+      unicaCoisa: contarDiasDaUnica(daSemana),
       rotinas: contar(naConta.filter((b) => b.tipo === "rotina")),
       compromissos: contar(naConta.filter((b) => b.tipo === "compromisso")),
       dias: Array.from({ length: 7 }, (_, i) => {
@@ -133,6 +133,18 @@ function contar(lista: Pick<ParaContar, "resultado">[]) {
   const total = lista.length;
   const feitos = lista.filter((b) => b.resultado === "feito" || b.resultado === "realizado").length;
   return { feitos, total, percentual: total ? Math.round((feitos / total) * 100) : null };
+}
+
+/**
+ * O dia só é cumprido com todos os blocos de A Única Coisa feitos. Enquanto um
+ * deles ainda vem, o dia não entra na conta.
+ */
+function contarDiasDaUnica(lista: (ParaContar & { dia: string; unicaCoisa: boolean })[]) {
+  const unicas = lista.filter((b) => b.unicaCoisa && !b.dispensado);
+  const dias = [...new Set(unicas.map((b) => b.dia))]
+    .map((dia) => unicas.filter((b) => b.dia === dia))
+    .filter((doDia) => doDia.every(entraNaConta));
+  return contar(dias.map((doDia) => doDia.find((b) => b.resultado !== "feito") ?? doDia[0]));
 }
 
 type ComMotivo = { motivo: Motivo | null; inicio: Date; termino: Date };

@@ -199,7 +199,8 @@ export function escreverQuando(item: CamposRotina | CamposCompromisso) {
 
 /** Os textos da folha "Trocar A Única Coisa?". */
 export function textosDaTroca(rotina: CamposRotina, conflitos: ConflitoUnica[]) {
-  const dias = conflitos.flatMap((c) => c.dias);
+  // Duas rotinas que são a mesma coisa podem ocupar o mesmo dia.
+  const dias = [...new Set(conflitos.flatMap((c) => c.dias))];
   const restam = rotina.diasUnicaCoisa.filter((dia) => !dias.includes(dia));
   const nos = (quais: number[]) =>
     // "na terça e na quinta", "no sábado"

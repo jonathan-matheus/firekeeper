@@ -20,6 +20,12 @@ export type NovaRotina = Pick<CamposRotina, "titulo" | "diasSemana" | "inicio" |
   Partial<CamposRotina>;
 /** Outra rotina que já é A Única Coisa em algum dos dias pedidos. */
 export type ConflitoUnica = { id: string; titulo: string; dias: number[] };
+export type UnicaOcupada = {
+  situacao: "unica_ocupada";
+  conflitos: ConflitoUnica[];
+  /** Falso se os conflitos são com coisas diferentes: juntar misturaria as duas. */
+  podeJuntar: boolean;
+};
 export type AjusteDeHoje = Partial<
   Pick<CamposRotina, "titulo" | "descricao" | "inicio" | "termino">
 >;
@@ -27,6 +33,8 @@ export type AjusteDeHoje = Partial<
 type Opcoes = {
   /** A pessoa já confirmou a troca de A Única Coisa. */
   trocarUnicaCoisa?: boolean;
+  /** A pessoa disse que é a mesma coisa, em outro horário. Vale antes da troca. */
+  juntarUnicaCoisa?: boolean;
   /** Só para os testes. Sem ele, vale o relógio do banco. */
   agora?: Date;
 };
@@ -36,7 +44,7 @@ type Recusa =
   | { situacao: "sem_duracao" }
   | { situacao: "unica_fora_dos_dias" }
   | { situacao: "objetivo_desconhecido" }
-  | { situacao: "unica_ocupada"; conflitos: ConflitoUnica[] };
+  | UnicaOcupada;
 
 const COLUNAS = {
   id: rotinas.id,
@@ -75,7 +83,7 @@ export async function criarRotina(
   db: Pick<Banco, "transaction">,
   usuarioId: string,
   dados: NovaRotina,
-  { trocarUnicaCoisa, agora }: Opcoes = {},
+  { trocarUnicaCoisa, juntarUnicaCoisa, agora }: Opcoes = {},
 ): Promise<{ situacao: "criada"; rotina: Rotina } | Recusa> {
   const recusa = conferir({ ...dados, diasUnicaCoisa: dados.diasUnicaCoisa ?? [] });
   if (recusa) return recusa;
@@ -85,17 +93,20 @@ export async function criarRotina(
     if (!(await objetivoExiste(tx, usuarioId, dados.objetivoId))) {
       return { situacao: "objetivo_desconhecido" };
     }
-    const conflitos = await unicasNosDias(tx, usuarioId, dados.diasUnicaCoisa ?? []);
-    if (conflitos.length && !trocarUnicaCoisa) return { situacao: "unica_ocupada", conflitos };
+    const { conflitos, grupo } = await unicasNosDias(tx, usuarioId, dados.diasUnicaCoisa ?? []);
+    const unicaGrupo = juntarUnicaCoisa ? grupo : undefined;
+    if (conflitos.length && !unicaGrupo && !trocarUnicaCoisa) {
+      return { situacao: "unica_ocupada", conflitos, podeJuntar: !!grupo };
+    }
 
     // Sem troca, nenhuma rotina que já existe muda.
-    if (conflitos.length) {
+    if (conflitos.length && !unicaGrupo) {
       await gerarPassado(tx, usuarioId, agora);
       await liberarDias(tx, usuarioId, conflitos, agora);
     }
     const [rotina] = await tx
       .insert(rotinas)
-      .values({ ...dados, usuarioId, valeDesde: instante(agora) })
+      .values({ ...dados, usuarioId, unicaGrupo, valeDesde: instante(agora) })
       .returning(COLUNAS);
     await atualizarGerados(tx, usuarioId, agora);
     return { situacao: "criada", rotina };
@@ -108,7 +119,7 @@ export async function editarRotina(
   usuarioId: string,
   id: string,
   mudancas: Partial<CamposRotina>,
-  { trocarUnicaCoisa, agora }: Opcoes = {},
+  { trocarUnicaCoisa, juntarUnicaCoisa, agora }: Opcoes = {},
 ): Promise<{ situacao: "editada"; rotina: Rotina } | Recusa> {
   return db.transaction(async (tx) => {
     await travarAgenda(tx, usuarioId);
@@ -126,14 +137,42 @@ export async function editarRotina(
     const recusa = conferir(nova);
     if (recusa) return recusa;
 
-    const conflitos = await unicasNosDias(tx, usuarioId, nova.diasUnicaCoisa, id);
-    if (conflitos.length && !trocarUnicaCoisa) return { situacao: "unica_ocupada", conflitos };
+    const [{ grupoAtual }] = await tx
+      .select({ grupoAtual: rotinas.unicaGrupo })
+      .from(rotinas)
+      .where(daPessoa(usuarioId, id));
+    const { conflitos, grupo } = await unicasNosDias(
+      tx,
+      usuarioId,
+      nova.diasUnicaCoisa,
+      grupoAtual,
+    );
+    const juntarCom = juntarUnicaCoisa ? grupo : undefined;
+    if (conflitos.length && !juntarCom && !trocarUnicaCoisa) {
+      return { situacao: "unica_ocupada", conflitos, podeJuntar: !!grupo };
+    }
 
     await gerarPassado(tx, usuarioId, agora);
-    await liberarDias(tx, usuarioId, conflitos, agora);
+    if (juntarCom) {
+      // O grupo inteiro vai junto: se só esta mudasse, ela passaria a conflitar
+      // com as que já eram a mesma coisa.
+      await tx
+        .update(rotinas)
+        .set({ unicaGrupo: juntarCom })
+        .where(and(eq(rotinas.usuarioId, usuarioId), eq(rotinas.unicaGrupo, grupoAtual)));
+    } else {
+      await liberarDias(tx, usuarioId, conflitos, agora);
+    }
+    // Desligar A Única Coisa desfaz a ligação. Se for ligada de novo, o app pergunta.
+    const desligou = atual.diasUnicaCoisa.length > 0 && !nova.diasUnicaCoisa.length;
     const [rotina] = await tx
       .update(rotinas)
-      .set({ ...mudancas, diasUnicaCoisa: nova.diasUnicaCoisa, valeDesde: instante(agora) })
+      .set({
+        ...mudancas,
+        diasUnicaCoisa: nova.diasUnicaCoisa,
+        ...(desligou && { unicaGrupo: sql`gen_random_uuid()` }),
+        valeDesde: instante(agora),
+      })
       .where(daPessoa(usuarioId, id))
       .returning(COLUNAS);
     await atualizarGerados(tx, usuarioId, agora);
@@ -229,25 +268,42 @@ async function objetivoExiste(tx: Transacao, usuarioId: string, id?: string | nu
   return achados.length > 0;
 }
 
+/**
+ * As rotinas de outros grupos que já são a única em algum dos dias. O `grupo` só
+ * vem se todas forem a mesma coisa.
+ */
 async function unicasNosDias(
   tx: Transacao,
   usuarioId: string,
   dias: number[],
-  menosId?: string,
-): Promise<ConflitoUnica[]> {
-  if (!dias.length) return [];
+  menosGrupo?: string,
+): Promise<{ conflitos: ConflitoUnica[]; grupo?: string }> {
+  if (!dias.length) return { conflitos: [] };
   const outras = await tx
-    .select({ id: rotinas.id, titulo: rotinas.titulo, dias: rotinas.diasUnicaCoisa })
+    .select({
+      id: rotinas.id,
+      titulo: rotinas.titulo,
+      dias: rotinas.diasUnicaCoisa,
+      grupo: rotinas.unicaGrupo,
+    })
     .from(rotinas)
     .where(
       and(
         eq(rotinas.usuarioId, usuarioId),
         arrayOverlaps(rotinas.diasUnicaCoisa, dias),
-        menosId ? ne(rotinas.id, menosId) : undefined,
+        menosGrupo ? ne(rotinas.unicaGrupo, menosGrupo) : undefined,
       ),
     )
     .orderBy(asc(rotinas.inicio), asc(rotinas.id));
-  return outras.map((o) => ({ ...o, dias: o.dias.filter((d) => dias.includes(d)) }));
+  const grupos = new Set(outras.map((o) => o.grupo));
+  return {
+    conflitos: outras.map((o) => ({
+      id: o.id,
+      titulo: o.titulo,
+      dias: o.dias.filter((d) => dias.includes(d)),
+    })),
+    grupo: grupos.size === 1 ? outras[0].grupo : undefined,
+  };
 }
 
 /** As outras deixam de ser A Única Coisa, só nos dias em que coincidem. */

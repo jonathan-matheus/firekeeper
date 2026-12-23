@@ -16,22 +16,27 @@ import type { Edicao } from "./formulario";
 type PropsTrocar = {
   rotina: CamposRotina;
   conflitos: ConflitoUnica[];
+  podeJuntar: boolean;
   enviando: boolean;
   erro: string | null;
   aoFechar: () => void;
   aoTrocar: () => void;
+  /** É a mesma coisa em outro horário: as duas continuam como a única. */
+  aoJuntar: () => void;
   /** Recebe os dias em que a rotina ainda pode ser a única. */
   aoManter: (diasUnicaCoisa: number[]) => void;
 };
 
-/** Outra rotina já é A Única Coisa em algum dos dias. As duas saídas já salvam. */
+/** Outra rotina já é A Única Coisa em algum dos dias. Todas as saídas já salvam. */
 export function TrocarFolha({
   rotina,
   conflitos,
+  podeJuntar,
   enviando,
   erro,
   aoFechar,
   aoTrocar,
+  aoJuntar,
   aoManter,
 }: PropsTrocar) {
   const textos = textosDaTroca(rotina, conflitos);
@@ -45,6 +50,14 @@ export function TrocarFolha({
           disabled={enviando}
           onClick={aoTrocar}
         />
+        {podeJuntar && (
+          <Escolha
+            titulo="É a mesma coisa"
+            apoio="As rotinas ficam ligadas, cada uma no seu horário"
+            disabled={enviando}
+            onClick={aoJuntar}
+          />
+        )}
         <Escolha
           titulo={textos.manter}
           apoio={textos.manterApoio}
