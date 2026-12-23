@@ -139,7 +139,10 @@ export function Detalhe({ blocos, hoje, agora }: Props) {
               )}
               {falha ?? TEXTOS_RESULTADO[bloco.resultado].nome}
             </div>
-            {bloco.motivoTexto && <p className="mt-2.5 whitespace-pre-line">{bloco.motivoTexto}</p>}
+            {/* Em "outro", o texto já é o nome do motivo, logo acima. */}
+            {bloco.motivoTexto && bloco.motivo !== "outro" && (
+              <p className="mt-2.5 whitespace-pre-line">{bloco.motivoTexto}</p>
+            )}
           </Parte>
         )}
         {bloco.acao && (

@@ -27,14 +27,17 @@ it("só tira uma leitura do motivo que se repete", () => {
   const motivo = "interrupcao" as const;
   const horario = { inicio: "09:00", termino: "11:30" };
   expect(escreverLeitura([])).toBeNull();
-  expect(escreverLeitura([{ motivo, vezes: 1, horario: null }])).toBeNull();
-  expect(escreverLeitura([{ motivo, vezes: 3, horario }])).toBe(
+  expect(escreverLeitura([{ motivo, texto: null, vezes: 1, horario: null }])).toBeNull();
+  expect(escreverLeitura([{ motivo, texto: null, vezes: 3, horario }])).toBe(
     "Interrupção apareceu 3 vezes, todas entre 9h e 11h30.",
   );
-  expect(escreverLeitura([{ motivo, vezes: 2, horario }])).toContain("as duas entre");
-  expect(escreverLeitura([{ motivo, vezes: 2, horario: null }])).toBe(
+  expect(escreverLeitura([{ motivo, texto: null, vezes: 2, horario }])).toContain("as duas entre");
+  expect(escreverLeitura([{ motivo, texto: null, vezes: 2, horario: null }])).toBe(
     "Interrupção apareceu 2 vezes, em horários diferentes.",
   );
+  expect(
+    escreverLeitura([{ motivo: "outro", texto: "Acordei tarde", vezes: 2, horario: null }]),
+  ).toContain("Acordei tarde apareceu 2 vezes");
 });
 
 it("diz de onde veio cada ação", () => {

@@ -1,6 +1,7 @@
 // O resultado de um bloco:
 //   PUT { resultado: "feito" }
 //   PUT { resultado: "nao_feito", motivo, motivoTexto, acao }
+// O motivoTexto só é obrigatório com o motivo "outro".
 // Repetir troca o resultado.
 
 import { NextResponse } from "next/server";

@@ -13,11 +13,14 @@ const HOJE = "2026-12-21";
 const as = (hora: string, dia = HOJE) => new Date(`${dia}T${hora}:00-03:00`);
 
 it("mostra a falha com o motivo, e só ela", () => {
-  expect(escreverFalha({ resultado: "nao_feito", motivo: "imprevisto" })).toBe(
+  expect(escreverFalha({ resultado: "nao_feito", motivo: "imprevisto", motivoTexto: "Choveu" })).toBe(
     "Não feito · Imprevisto",
   );
-  expect(escreverFalha({ resultado: "feito", motivo: null })).toBeNull();
-  expect(escreverFalha({ resultado: null, motivo: null })).toBeNull();
+  expect(
+    escreverFalha({ resultado: "parcial", motivo: "outro", motivoTexto: "Acordei tarde" }),
+  ).toBe("Parcial · Acordei tarde");
+  expect(escreverFalha({ resultado: "feito", motivo: null, motivoTexto: null })).toBeNull();
+  expect(escreverFalha({ resultado: null, motivo: null, motivoTexto: null })).toBeNull();
 });
 
 it("diz por que o bloco deixou o horário livre", () => {

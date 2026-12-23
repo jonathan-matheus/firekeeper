@@ -181,7 +181,7 @@ export const blocos = pgTable(
     // Com resultado, o bloco vira histórico, mesmo antes do término.
     resultado: text("resultado", { enum: TODOS_OS_RESULTADOS }),
     resultadoEm: momento("resultado_em"),
-    // Só em parcial, não feito e faltei, e sempre juntos.
+    // Só em parcial, não feito e faltei. O texto é obrigatório em "outro".
     motivo: text("motivo", { enum: MOTIVOS }),
     motivoTexto: text("motivo_texto"),
     acao: text("acao"),
@@ -215,12 +215,17 @@ export const blocos = pgTable(
     check("blocos_resultado_com_momento", sql`num_nonnulls(${t.resultado}, ${t.resultadoEm}) <> 1`),
     check(
       "blocos_motivo_valido",
-      sql`${t.motivo} in ('estourou_o_tempo', 'interrupcao', 'cansaco', 'imprevisto', 'esqueci', 'planejei_mal')`,
+      sql`${t.motivo} in ('estourou_o_tempo', 'interrupcao', 'cansaco', 'imprevisto', 'esqueci', 'planejei_mal', 'outro')`,
     ),
     check(
       "blocos_motivo_quando_pede",
-      sql`num_nonnulls(${t.motivo}, ${t.motivoTexto}, ${t.acao}, ${t.perguntarEm})
-        = case when ${t.resultado} in ('parcial', 'nao_feito', 'faltei') then 4 else 0 end`,
+      sql`num_nonnulls(${t.motivo}, ${t.acao}, ${t.perguntarEm})
+        = case when ${t.resultado} in ('parcial', 'nao_feito', 'faltei') then 3 else 0 end`,
+    ),
+    check(
+      "blocos_motivo_texto_valido",
+      sql`case when ${t.motivo} is null then ${t.motivoTexto} is null
+        else ${t.motivo} <> 'outro' or ${t.motivoTexto} is not null end`,
     ),
     check(
       "blocos_avaliacao_valida",

@@ -10,7 +10,7 @@ import { and, asc, between, eq, sql } from "drizzle-orm";
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { gerarBlocos } from "@/lib/blocos";
-import { liberaHorario, type Motivo, type Resultado } from "@/lib/campos-resultado";
+import { chaveDoMotivo, liberaHorario, type Motivo, type Resultado } from "@/lib/campos-resultado";
 import { FUSO, instante } from "@/lib/fuso";
 import { noFuso, somarDias } from "@/lib/horario";
 
@@ -59,6 +59,7 @@ export async function verRevisao(
       dispensado: blocos.dispensado,
       resultado: blocos.resultado,
       motivo: blocos.motivo,
+      motivoTexto: blocos.motivoTexto,
       acao: blocos.acao,
       perguntarEm: blocos.perguntarEm,
       avaliacao: blocos.avaliacao,
@@ -147,16 +148,34 @@ function contarDiasDaUnica(lista: (ParaContar & { dia: string; unicaCoisa: boole
   return contar(dias.map((doDia) => doDia.find((b) => b.resultado !== "feito") ?? doDia[0]));
 }
 
-type ComMotivo = { motivo: Motivo | null; inicio: Date; termino: Date };
+type ComMotivo = {
+  motivo: Motivo | null;
+  motivoTexto: string | null;
+  inicio: Date;
+  termino: Date;
+};
 
-/** Do mais comum para o menos comum. No empate, vem antes o que apareceu primeiro. */
+/**
+ * Do mais comum para o menos comum. No empate, vem antes o que apareceu
+ * primeiro. Cada motivo escrito em "outro" conta como um motivo próprio.
+ */
 function contarMotivos(lista: ComMotivo[]) {
-  const grupos = new Map<Motivo, ComMotivo[]>();
+  const grupos = new Map<string, { motivo: Motivo; texto: string | null; vezes: ComMotivo[] }>();
   for (const b of lista) {
-    if (b.motivo) grupos.set(b.motivo, [...(grupos.get(b.motivo) ?? []), b]);
+    if (!b.motivo) continue;
+    const texto = b.motivo === "outro" ? b.motivoTexto : null;
+    const chave = texto === null ? b.motivo : `outro:${chaveDoMotivo(texto)}`;
+    const grupo = grupos.get(chave);
+    // Vale a grafia mais recente, como nas opções da tela de encerrar.
+    grupos.set(chave, { motivo: b.motivo, texto, vezes: [...(grupo?.vezes ?? []), b] });
   }
-  return [...grupos]
-    .map(([motivo, vezes]) => ({ motivo, vezes: vezes.length, horario: acharHorario(vezes) }))
+  return [...grupos.values()]
+    .map(({ motivo, texto, vezes }) => ({
+      motivo,
+      texto,
+      vezes: vezes.length,
+      horario: acharHorario(vezes),
+    }))
     .sort((a, b) => b.vezes - a.vezes);
 }
 

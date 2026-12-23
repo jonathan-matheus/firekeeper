@@ -1,5 +1,5 @@
 import type { Revisao } from "@/lib/revisao";
-import { NOMES_MOTIVO } from "@/lib/textos-resultado";
+import { nomeDoMotivo } from "@/lib/textos-resultado";
 import { escreverLeitura, escreverVezes } from "@/lib/textos-revisao";
 
 import { Cartao } from "./cartao";
@@ -18,11 +18,13 @@ export function Motivos({ motivos }: Pick<Revisao, "motivos">) {
     >
       {!!registros && (
         <ol className="mt-(--espaco-20) flex flex-col gap-(--espaco-16)">
-          {motivos.map(({ motivo, vezes }, i) => (
-            <li key={motivo}>
+          {motivos.map(({ motivo, texto, vezes }, i) => (
+            <li key={texto ?? motivo}>
               <p className="flex justify-between gap-(--espaco-12)">
-                <span className="texto-rotulo-forte">{NOMES_MOTIVO[motivo]}</span>
-                <span className="texto-legenda-normal text-texto-apoio">{escreverVezes(vezes)}</span>
+                <span className="min-w-0 texto-rotulo-forte wrap-anywhere">
+                  {nomeDoMotivo(motivo, texto)}
+                </span>
+                <span className="shrink-0 texto-legenda-normal text-texto-apoio">{escreverVezes(vezes)}</span>
               </p>
               <div aria-hidden="true" className="mt-[5px] h-2 rounded-pequeno bg-linha">
                 <div
