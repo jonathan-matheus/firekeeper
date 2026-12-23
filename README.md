@@ -159,7 +159,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **Um por pessoa:** o `GET` devolve `{ objetivo }`, que é `null` se não houver nenhum. Cadastrar o segundo responde 409 `ja_existe`.
 - **Passo:** `{ id, titulo, quantidade, feitos, situacao }`. A `situacao` é `concluido`, `atual` ou `fechado`: o atual é sempre o primeiro que não terminou, e por isso o próximo abre sozinho.
 - **Quantidade:** sem o campo `quantidade`, ela vem do número logo depois do verbo: "Enviar 3 propostas" são 3. Sem número ali, é 1. "Faturar 10 mil reais" também é 1.
-- **Progresso:** `{ "feitos": 2 }` é o total, e não quanto somar, para um pedido repetido não contar duas vezes. A resposta é `{ objetivo, abriu }`, em que `abriu` é o próximo passo, só quando este se completa. Um passo ainda fechado responde 409 `passo_fechado`. Dá para diminuir, até o passo seguinte começar; depois, a resposta é 409 `passo_concluido`.
+- **Progresso:** `{ "feitos": 2 }` é o total, e não quanto somar, para um pedido repetido não contar duas vezes. A resposta é `{ objetivo, abriu }`, em que `abriu` é o próximo passo, só quando este se completa. Um passo ainda fechado responde 409 `passo_fechado`. Diminuir reabre um passo concluído, e o andamento do seguinte fica guardado. Só vale para o último concluído: nos outros, a resposta é 409 `passo_concluido`.
 - **Editar os passos:** envie a lista inteira, na nova ordem, com o `id` dos que já existem. O que faltar é excluído. Os concluídos ficam no começo, e só o texto deles muda (409 `passo_concluido`). A quantidade precisa ser maior que o já feito (409 `quantidade_ja_feita`).
 - **Prazo:** é um mês, e não pode ser um que já passou. Se venceu depois, o resto ainda pode ser editado.
 
@@ -226,6 +226,7 @@ Fica em `src/app/(app)/objetivos/`. O formulário abre pelo endereço, `?objetiv
 
 - **Sem objetivo:** só o botão "Cadastrar objetivo".
 - **"+1":** soma um ao passo atual, e o aviso tem "Desfazer". Ao completar, a folha "Passo concluído" mostra o próximo.
+- **"Desmarcar":** fica no último passo concluído e tira um do que foi feito. Para voltar mais, desmarque um por vez, do último para o primeiro.
 - **Formulário:** Enter abre um passo logo abaixo, até no meio da lista, e um campo vazio não vira passo. Os concluídos não podem ser removidos.
 - **Excluir:** pede confirmação e apaga também os passos. Não dá para desfazer.
 - **Pergunta de foco:** só no PC e só com uma Única Coisa por fazer, hoje ou amanhã.

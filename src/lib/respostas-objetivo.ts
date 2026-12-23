@@ -33,7 +33,7 @@ export function respostaDaRecusa(
         "Os passos concluídos continuam no começo da lista, na mesma ordem.",
       );
     case "passo_concluido":
-      return erroDaApi(409, "passo_concluido", "O passo seguinte já começou: este não muda mais.");
+      return erroDaApi(409, "passo_concluido", "Desmarque antes o passo seguinte.");
     case "passo_fechado":
       return erroDaApi(409, "passo_fechado", "Este passo abre quando o atual terminar.");
     case "quantidade_ja_feita":

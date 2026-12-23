@@ -117,14 +117,16 @@ describe("registrarProgresso", () => {
     expect((await fazer(passos[1].id, 1)).situacao).toBe("passo_fechado");
     expect(await fazer(passos[0].id, 4)).toEqual({ situacao: "acima_da_quantidade", quantidade: 3 });
   });
-  it("dá para corrigir um toque a mais, até o seguinte começar", async () => {
+  it("dá para desmarcar o último concluído, sem perder o andamento do seguinte", async () => {
     const { passos } = await definir();
     await feito(passos[0].id, 3);
     const { objetivo } = await feito(passos[0].id, 2);
     expect(objetivo.passos.map((p) => p.situacao)).toEqual(["atual", "fechado", "fechado"]);
     await feito(passos[0].id, 3);
     await feito(passos[1].id, 1);
-    expect((await fazer(passos[0].id, 2)).situacao).toBe("passo_concluido");
+    const depois = (await feito(passos[0].id, 2)).objetivo.passos;
+    expect(depois.map((p) => p.situacao)).toEqual(["atual", "fechado", "fechado"]);
+    expect((await feito(passos[0].id, 3)).abriu).toMatchObject({ situacao: "atual", feitos: 1 });
   });
   it("o último passo conclui tudo, sem abrir outro, e ainda pode ser corrigido", async () => {
     const { passos } = await definir();

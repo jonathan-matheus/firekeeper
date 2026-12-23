@@ -8,10 +8,13 @@ type Props = {
   /** Enquanto um toque é gravado. */
   parado: boolean;
   aoSomar: (passo: Passo) => void;
+  aoDesmarcar: (passo: Passo) => void;
 };
 
 /** No celular, o título fica fora do cartão. No PC, dentro. */
-export function ListaDePassos({ passos, parado, aoSomar }: Props) {
+export function ListaDePassos({ passos, parado, aoSomar, aoDesmarcar }: Props) {
+  // Só ele volta atrás: a fila é desfeita do fim para o começo.
+  const ultimoConcluido = passos.findLast((p) => p.situacao === "concluido");
   return (
     <section className="lg:rounded-cartao lg:bg-superficie lg:pt-[22px] lg:pb-(--espaco-16)">
       <h2 className="texto-titulo-secao lg:px-(--espaco-24) lg:pb-(--espaco-16)">Passos até lá</h2>
@@ -28,6 +31,17 @@ export function ListaDePassos({ passos, parado, aoSomar }: Props) {
                 </p>
                 <p className="mt-0.5 texto-legenda-normal text-texto-apoio">{apoioDo(passo)}</p>
               </div>
+              {passo === ultimoConcluido && (
+                <Botao
+                  tipo="secundario"
+                  tamanho="pequeno"
+                  aria-label={`Desmarcar ${passo.titulo}`}
+                  disabled={parado}
+                  onClick={() => aoDesmarcar(passo)}
+                >
+                  Desmarcar
+                </Botao>
+              )}
               {passo.situacao === "atual" && (
                 <Botao
                   tipo="destaque"

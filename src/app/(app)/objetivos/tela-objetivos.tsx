@@ -40,29 +40,28 @@ export function TelaObjetivos({ objetivo, foco, hoje }: Props) {
   const abrir = () => router.push(endereco({ objetivo: "" }), { scroll: false });
   const fechar = () => router.replace(endereco(), { scroll: false });
 
+  const gravar = (passo: Passo, feitos: number) =>
+    pedir<{ abriu: Passo | null }>("PUT", `/api/passos/${passo.id}/progresso`, { feitos });
+
   const avisarProgresso = (passo: Passo, feitos: number) =>
     avisar({
       mensagem: `${passo.titulo}: ${feitos} de ${passo.quantidade}`,
       desfazer: async () => {
-        const resposta = await pedir("PUT", `/api/passos/${passo.id}/progresso`, {
-          feitos: feitos - 1,
-        });
+        const resposta = await gravar(passo, feitos - 1);
         return resposta.ok ? null : resposta.erro.mensagem;
       },
     });
 
-  async function somarUm(passo: Passo) {
-    const feitos = passo.feitos + 1;
+  async function mudarPara(passo: Passo, feitos: number) {
     setEnviando(true);
     setErro(null);
-    const resposta = await pedir<{ abriu: Passo | null }>(
-      "PUT",
-      `/api/passos/${passo.id}/progresso`,
-      { feitos },
-    );
+    const resposta = await gravar(passo, feitos);
     setEnviando(false);
     if (!resposta.ok) {
       setErro(resposta.erro.mensagem);
+    } else if (feitos < passo.feitos) {
+      // Desmarcou: o "Desfazer" de antes já não vale.
+      avisar();
     } else if (feitos === passo.quantidade) {
       avisar();
       setConclusao({ passo, abriu: resposta.dados.abriu });
@@ -119,7 +118,8 @@ export function TelaObjetivos({ objetivo, foco, hoje }: Props) {
               <ListaDePassos
                 passos={objetivo.passos}
                 parado={enviando || atualizando}
-                aoSomar={somarUm}
+                aoSomar={(passo) => mudarPara(passo, passo.feitos + 1)}
+                aoDesmarcar={(passo) => mudarPara(passo, passo.feitos - 1)}
               />
               {erro && (
                 <div className="mt-(--espaco-8)">

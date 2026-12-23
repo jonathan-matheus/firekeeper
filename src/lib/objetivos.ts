@@ -165,8 +165,9 @@ export async function registrarProgresso(
     const passo = objetivo.passos[lugar];
     const proximo = objetivo.passos.at(lugar + 1);
     if (passo.situacao === "fechado") return { situacao: "passo_fechado" as const };
-    // Um toque a mais pode ser corrigido, até o passo seguinte começar.
-    if (passo.situacao === "concluido" && proximo && (proximo.feitos || proximo.situacao !== "atual")) {
+    // Só o último concluído volta atrás: desmarcar um do meio deixaria um passo
+    // concluído depois do atual. O que já foi feito no seguinte fica guardado.
+    if (passo.situacao === "concluido" && proximo?.situacao === "concluido") {
       return { situacao: "passo_concluido" as const };
     }
     if (feitos > passo.quantidade) {
