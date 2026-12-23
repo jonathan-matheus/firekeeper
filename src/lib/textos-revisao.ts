@@ -3,7 +3,7 @@
 
 import type { Motivo, Resultado } from "@/lib/campos-resultado";
 import { escreverDia, escreverHora } from "@/lib/horario";
-import { NOMES_MOTIVO, TEXTOS_RESULTADO } from "@/lib/textos-resultado";
+import { nomeDoMotivo, TEXTOS_RESULTADO } from "@/lib/textos-resultado";
 
 /** "+6 pontos", ou null quando as duas semanas foram iguais. */
 export function escreverDiferenca(diferenca: number): string | null {
@@ -42,6 +42,8 @@ export function escreverNotas({
 
 type MotivoContado = {
   motivo: Motivo;
+  /** Só em "outro". */
+  texto: string | null;
   vezes: number;
   horario: { inicio: string; termino: string } | null;
 };
@@ -49,8 +51,8 @@ type MotivoContado = {
 /** O que dá para aprender com o motivo mais comum. Uma vez só não é padrão. */
 export function escreverLeitura([primeiro]: MotivoContado[]): string | null {
   if (!primeiro || primeiro.vezes < 2) return null;
-  const { motivo, vezes, horario } = primeiro;
-  const comeco = `${NOMES_MOTIVO[motivo]} apareceu ${escreverVezes(vezes)}`;
+  const { motivo, texto, vezes, horario } = primeiro;
+  const comeco = `${nomeDoMotivo(motivo, texto)} apareceu ${escreverVezes(vezes)}`;
   if (!horario) return `${comeco}, em horários diferentes.`;
   const todas = vezes === 2 ? "as duas" : "todas";
   return `${comeco}, ${todas} entre ${escreverHora(horario.inicio)} e ${escreverHora(horario.termino)}.`;

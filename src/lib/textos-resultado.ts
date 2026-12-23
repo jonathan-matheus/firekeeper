@@ -29,15 +29,24 @@ export const NOMES_MOTIVO: Record<Motivo, string> = {
   imprevisto: "Imprevisto",
   esqueci: "Esqueci",
   planejei_mal: "Planejei mal",
+  outro: "Outro",
 };
 
-type ComResultado = { resultado: Resultado | null; motivo: Motivo | null };
+/** Em "outro", o nome é o que a pessoa escreveu. */
+export const nomeDoMotivo = (motivo: Motivo, texto: string | null) =>
+  (motivo === "outro" && texto) || NOMES_MOTIVO[motivo];
+
+type ComResultado = {
+  resultado: Resultado | null;
+  motivo: Motivo | null;
+  motivoTexto: string | null;
+};
 
 /** "Não feito · Imprevisto", ou null se nada deu errado. */
-export function escreverFalha({ resultado, motivo }: ComResultado): string | null {
+export function escreverFalha({ resultado, motivo, motivoTexto }: ComResultado): string | null {
   if (!resultado || !pedeMotivo(resultado)) return null;
   const { nome } = TEXTOS_RESULTADO[resultado];
-  return motivo ? `${nome} · ${NOMES_MOTIVO[motivo]}` : nome;
+  return motivo ? `${nome} · ${nomeDoMotivo(motivo, motivoTexto)}` : nome;
 }
 
 /** Por que o bloco não ocupa mais o horário dele, ou null se ainda ocupa. */

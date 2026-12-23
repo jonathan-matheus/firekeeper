@@ -159,8 +159,19 @@ describe("os motivos", () => {
     await falha("2026-12-15", 9, "interrupcao");
     await falha("2026-12-16", 10, "interrupcao");
     expect((await ver()).motivos).toEqual([
-      { motivo: "interrupcao", vezes: 2, horario: { inicio: "09:00", termino: "11:00" } },
-      { motivo: "cansaco", vezes: 1, horario: null },
+      { motivo: "interrupcao", texto: null, vezes: 2, horario: { inicio: "09:00", termino: "11:00" } },
+      { motivo: "cansaco", texto: null, vezes: 1, horario: null },
+    ]);
+  });
+  it("cada motivo escrito em outro conta separado, juntando as grafias", async () => {
+    const outro = (dia: string, motivoTexto: string) =>
+      bloco(dia, { resultado: "nao_feito", motivo: "outro", motivoTexto });
+    await outro("2026-12-14", "acordei tarde.");
+    await outro("2026-12-15", "Trânsito");
+    await outro("2026-12-16", "Acordei tarde");
+    expect((await ver()).motivos).toMatchObject([
+      { motivo: "outro", texto: "Acordei tarde", vezes: 2 },
+      { motivo: "outro", texto: "Trânsito", vezes: 1 },
     ]);
   });
   it("sem horário, se estão espalhados no dia ou passam da meia-noite", async () => {

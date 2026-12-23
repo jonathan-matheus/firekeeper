@@ -29,11 +29,21 @@ type Props = {
   /** Para mostrar aonde o bloco em destaque leva. */
   rotinas: Pick<Rotina, "id" | "objetivoId">[];
   objetivo: Objetivo | null;
+  /** Para a folha de encerrar. */
+  motivosFrequentes: string[];
   /** A primeira hora mostrada, igual no servidor e no navegador. */
   carregadaEm: Date;
 };
 
-export function TelaHoje({ dia, blocos, acoes, rotinas, objetivo, carregadaEm }: Props) {
+export function TelaHoje({
+  dia,
+  blocos,
+  acoes,
+  rotinas,
+  objetivo,
+  motivosFrequentes,
+  carregadaEm,
+}: Props) {
   const agora = useAgora({ hoje: dia, carregadaEm, cadaMs: 1000 });
   const destaque = acharDestaque(blocos, agora);
   const caminho = acharCaminho(destaque?.bloco, rotinas, objetivo);
@@ -75,7 +85,12 @@ export function TelaHoje({ dia, blocos, acoes, rotinas, objetivo, carregadaEm }:
         </div>
       )}
       <Detalhe blocos={blocos} hoje={dia} agora={agora} />
-      <Encerrar blocos={blocos} hoje={dia} tela="Hoje" />
+      <Encerrar
+        blocos={blocos}
+        motivosFrequentes={motivosFrequentes}
+        hoje={dia}
+        tela="Hoje"
+      />
     </div>
   );
 }

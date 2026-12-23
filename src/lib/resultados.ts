@@ -4,12 +4,13 @@
 // Um bloco com resultado é histórico, mesmo antes do horário de término: a
 // geração (src/lib/blocos.ts) não o muda nem o tira mais.
 
-import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { blocos } from "@/db/schema";
 import { COLUNAS_BLOCO, travarAgenda } from "@/lib/blocos";
 import {
+  chaveDoMotivo,
   DIAS_ATE_PERGUNTAR,
   liberaHorario,
   RESULTADOS,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/campos-resultado";
 import { FUSO, instante } from "@/lib/fuso";
 import { somarDias } from "@/lib/horario";
+import { NOMES_MOTIVO } from "@/lib/textos-resultado";
 
 /** Só para os testes. Sem ele, vale o relógio do banco. */
 type Opcoes = { agora?: Date };
@@ -72,6 +74,40 @@ export async function registrarResultado(
       .returning(COLUNAS_BLOCO);
     return { situacao: "registrado" as const, bloco: registrado };
   });
+}
+
+/** A partir de quantas vezes um motivo escrito em "outro" vira opção. */
+const VEZES_PARA_VIRAR_OPCAO = 3;
+/** Mais que isto, e a escolha deixa de ser rápida. */
+const MAXIMO_DE_FREQUENTES = 6;
+
+/**
+ * Os motivos que a pessoa mais escreveu em "outro", do mais comum para o menos
+ * comum, com a grafia mais recente. Saem dos próprios blocos: se ela corrigir
+ * os registros, a opção some sozinha.
+ */
+export async function listarMotivosFrequentes(db: Pick<Banco, "select">, usuarioId: string) {
+  const lista = await db
+    .select({ escrito: blocos.motivoTexto })
+    .from(blocos)
+    .where(and(eq(blocos.usuarioId, usuarioId), eq(blocos.motivo, "outro")))
+    .orderBy(desc(blocos.inicio), asc(blocos.id));
+
+  const prontos = new Set(Object.values(NOMES_MOTIVO).map(chaveDoMotivo));
+  const grupos = new Map<string, { escrito: string; vezes: number }>();
+  for (const { escrito } of lista) {
+    if (!escrito) continue;
+    const chave = chaveDoMotivo(escrito);
+    // Já existe um botão com esse nome.
+    if (prontos.has(chave)) continue;
+    const grupo = grupos.get(chave);
+    grupos.set(chave, { escrito: grupo?.escrito ?? escrito, vezes: (grupo?.vezes ?? 0) + 1 });
+  }
+  return [...grupos.values()]
+    .filter(({ vezes }) => vezes >= VEZES_PARA_VIRAR_OPCAO)
+    .sort((a, b) => b.vezes - a.vezes)
+    .slice(0, MAXIMO_DE_FREQUENTES)
+    .map(({ escrito }) => escrito);
 }
 
 /** As ações que já podem ser avaliadas e ainda não foram, da mais antiga para a mais nova. */

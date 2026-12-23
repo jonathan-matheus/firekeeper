@@ -21,7 +21,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 | Resultado | Feito, parcial ou não feito | Realizado, remarcado, cancelado ou faltei |
 | Pede motivo e ação | Em parcial e não feito | Só em "faltei" |
 
-1. **Motivo:** uma categoria (estourou o tempo, interrupção, cansaço, imprevisto, esqueci, planejei mal) e um texto curto.
+1. **Motivo:** uma categoria (estourou o tempo, interrupção, cansaço, imprevisto, esqueci, planejei mal) ou "Outro", que abre um campo para escrever o motivo. O que for escrito 3 vezes em "Outro" passa a aparecer entre as opções.
 2. **Ação preventiva:** o que será feito diferente. Fica pendente até o usuário responder se funcionou.
 3. **Registro rápido:** encerrar um bloco deve levar uns 15 segundos.
 4. **Conflito:** se um compromisso cair em cima de uma rotina, o app avisa e oferece três saídas: mover o bloco (já sugerindo um horário livre), dispensar naquele dia ou manter os dois. Bloco dispensado não conta como falha, mas a revisão semanal mostra quantos foram. As três podem ser desfeitas.
@@ -29,7 +29,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 6. **Objetivos:** um objetivo maior por vez, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído. Não há histórico de objetivos: para começar outro, a pessoa exclui o atual.
 7. **Detalhe do bloco:** tocar em qualquer bloco abre título, descrição, horário e links. No celular, sobe uma folha de baixo; no PC, abre um painel à direita, sem sair da tela Hoje. Fecha no X ou clicando fora.
 8. **Links:** todo endereço no link ou na descrição fica clicável e abre em nova aba. Link de videochamada (Google Meet, por exemplo) vira o botão "Entrar", no detalhe e também direto no bloco.
-9. **Encerrar bloco:** primeiro só o resultado, com um toque. "Feito" e "Realizado" já terminam ali. "Parcial", "Não feito" e "Faltei" pedem motivo, uma frase e a ação preventiva, e "Salvar" só libera com os três preenchidos. A confirmação mostra a data em que o app vai perguntar se a ação funcionou (7 dias depois).
+9. **Encerrar bloco:** primeiro só o resultado, com um toque. "Feito" e "Realizado" já terminam ali. "Parcial", "Não feito" e "Faltei" pedem o motivo e a ação preventiva, e "Salvar" só libera com os dois preenchidos. A confirmação mostra a data em que o app vai perguntar se a ação funcionou (7 dias depois).
 10. **Cadastro:** um formulário só, com a escolha entre rotina e compromisso no topo. O time box é calculado pelo início e término. Os lembretes já vêm ligados.
 11. **Edição:** ao editar uma rotina, a mudança vale "de hoje em diante" ou "só hoje". Marcar um compromisso como "Remarcado" abre a edição dele para escolher a nova data. "Excluir" pede confirmação.
 12. **Contas:** só entra quem tem conta. A conta é criada por um comando no servidor, que pede a senha sem mostrá-la e guarda só o hash. O app não tem cadastro aberto.
@@ -110,6 +110,7 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `DELETE /api/blocos/<id>/conflito?acao=mover` | Desfaz `mover`, `dispensar` ou `manter`. 200, 400, 404 ou 409 |
 | `PUT /api/blocos/<id>/resultado` | Registra ou troca o resultado do bloco. 200, 400, 404 ou 409 |
 | `PUT /api/blocos/<id>/avaliacao` | Responde se a ação preventiva funcionou. 200, 400, 404 ou 409 |
+| `GET /api/motivos` | Os motivos que a pessoa mais escreveu em "Outro". 200 |
 | `GET /api/acoes` | As ações que esperam essa resposta. 200 |
 | `GET /api/objetivos` | O objetivo maior, ou `null`. 200 |
 | `POST /api/objetivos` | Cadastra o objetivo maior. 201, 400 ou 409 |
@@ -150,7 +151,8 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 **Resultado:** `{ "resultado": "feito" }`. As listas ficam em `src/lib/campos-resultado.ts`, e as regras, em `src/lib/resultados.ts`.
 
 - **Rotina:** `feito`, `parcial` ou `nao_feito`. **Compromisso:** `realizado`, `remarcado`, `cancelado` ou `faltei`.
-- **`parcial`, `nao_feito` e `faltei`** exigem também `motivo` (`estourou_o_tempo`, `interrupcao`, `cansaco`, `imprevisto`, `esqueci` ou `planejei_mal`), `motivoTexto` (o que houve) e `acao` (o que será feito diferente), com até 280 caracteres cada texto. Nos outros resultados, esses campos são ignorados.
+- **`parcial`, `nao_feito` e `faltei`** exigem também `motivo` (`estourou_o_tempo`, `interrupcao`, `cansaco`, `imprevisto`, `esqueci`, `planejei_mal` ou `outro`) e `acao` (o que será feito diferente, com até 280 caracteres). Com `outro`, o `motivoTexto` é o próprio motivo: obrigatório, com até 40 caracteres. Com os demais, é um detalhe opcional, com até 280. Nos outros resultados, esses campos são ignorados.
+- **Motivos frequentes:** `/api/motivos` devolve `{ frequentes: ["Acordei tarde"] }`, com até 6 motivos escritos 3 vezes ou mais em `outro`. Maiúsculas, acentos e pontuação não contam como diferença, e vale a grafia mais recente. Para usar um deles, envie `outro` com esse texto.
 - **Quando:** qualquer bloco até o fim de hoje, mesmo antes do horário. De amanhã em diante, só `remarcado` e `cancelado`; os outros respondem 409 `bloco_futuro`. Um bloco dispensado responde 409 `bloco_dispensado`.
 - **Remarcar:** primeiro o resultado `remarcado`, e depois o `PATCH` do compromisso com a nova data. O bloco antigo fica no histórico, e nasce outro.
 - **"Funcionou?":** a resposta traz `perguntarEm`, 7 dias depois do registro. A partir desse dia, a ação aparece em `/api/acoes`, até receber `{ "avaliacao": "manter" }` ou `"rever"`. Antes dele, a resposta é 409 `cedo_demais`. Trocar a ação recomeça os 7 dias; corrigir só o motivo, não.
@@ -169,7 +171,7 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **O que conta:** o bloco que já terminou ou já tem resultado. O que terminou sem resultado entra no total e aparece em `cumprido.semResultado`. Os dispensados, os remarcados e os cancelados não entram.
 - **Percentual:** feitos e realizados sobre o total. Sem nenhum bloco, é `null`, e não zero. A `anterior.diferenca` é em pontos.
 - **`unicaCoisa`** conta dias, e não blocos: o dia só é cumprido com todos os blocos dela feitos, e só entra na conta quando o último termina ou tem resultado. Os blocos já estão dentro de `rotinas`. Em `naoFeitos`, entram também as faltas.
-- **`motivos`:** do mais comum para o menos comum. O `horario` só vem quando o motivo se repete numa janela de até 3 horas.
+- **`motivos`:** do mais comum para o menos comum. Cada motivo escrito em `outro` conta separado, com o nome em `texto`. O `horario` só vem quando o motivo se repete numa janela de até 3 horas.
 - **`acoes`:** as combinadas nos blocos daquela semana, já avaliadas ou não. `podeAvaliar` diz se os 7 dias passaram.
 
 ## Rotinas, compromissos e blocos
@@ -225,6 +227,7 @@ Fica em `src/app/(app)/detalhe/` e abre pelo endereço, `?bloco=<id>`. Usa os bl
 Fica em `src/app/(app)/encerrar/` e abre pelo endereço, `?encerrar=<id do bloco>`, na tela Hoje e na Semana. Os textos e as escolhas de cada bloco ficam em `src/lib/textos-resultado.ts`, com testes.
 
 - **Escolhas:** só as que a API aceita. De amanhã em diante, um compromisso só pode ser remarcado ou cancelado, e uma rotina não tem o que marcar.
+- **"Outro":** abre o campo para escrever o motivo. Os motivos frequentes aparecem antes dele, como opções, e já valem com um toque.
 - **Motivo e ação:** a folha não fecha com um clique fora, para ninguém perder o que digitou. Ao mudar um resultado, os textos de antes já vêm preenchidos.
 - **"Remarcado"** registra o resultado e abre a edição do compromisso na nova data (`?compromisso=<id>&remarcar=sim`). Fechar sem salvar mantém o resultado, sem criar outro bloco.
 - **No fim:** "A seguir" mostra o próximo bloco de hoje, ou a folha diz quando vai perguntar se a ação funcionou.

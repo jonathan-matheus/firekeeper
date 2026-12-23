@@ -31,10 +31,12 @@ type Props = {
     totais: TotaisDaSemana;
     conflitos: Conflito[];
   };
+  /** Para a folha de encerrar. */
+  motivosFrequentes: string[];
   carregadaEm: Date;
 };
 
-export function TelaSemana({ agenda, carregadaEm }: Props) {
+export function TelaSemana({ agenda, motivosFrequentes, carregadaEm }: Props) {
   const { hoje, de, ate, vespera, dias, totais, conflitos } = agenda;
   // Aqui não há cronômetro: a marca de agora anda devagar.
   const agora = useAgora({ hoje, carregadaEm, cadaMs: 15_000 });
@@ -115,7 +117,12 @@ export function TelaSemana({ agenda, carregadaEm }: Props) {
         />
       )}
       <Detalhe blocos={blocos} hoje={hoje} agora={agora} />
-      <Encerrar blocos={blocos} hoje={hoje} tela="Semana" />
+      <Encerrar
+        blocos={blocos}
+        motivosFrequentes={motivosFrequentes}
+        hoje={hoje}
+        tela="Semana"
+      />
       <FolhaConflito conflitos={conflitos} blocos={blocos} />
     </div>
   );

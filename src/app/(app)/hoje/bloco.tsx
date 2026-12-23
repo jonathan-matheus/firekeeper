@@ -23,7 +23,7 @@ export type BlocoDoDia = {
   unicaCoisa: boolean;
   dispensado: boolean;
   resultado: Resultado | null;
-  /** Os três só existem quando algo deu errado. */
+  /** Só existem quando algo deu errado, e o texto pode faltar. */
   motivo: Motivo | null;
   motivoTexto: string | null;
   acao: string | null;

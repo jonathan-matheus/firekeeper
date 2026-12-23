@@ -98,13 +98,24 @@ it("feito não precisa de mais nada, e ignora um motivo enviado junto", async ()
   await esperarErro(await avaliar(ana.bloco, { avaliacao: "manter" }, ana.token), 409, "sem_acao");
 });
 
+it("um motivo pronto dispensa o texto, e outro guarda o que foi escrito", async () => {
+  const pronto = await registrar(ana.bloco, { ...FALHA, motivoTexto: "  " }, ana.token);
+  expect((await pronto.json()).bloco).toMatchObject({ motivo: "interrupcao", motivoTexto: null });
+  const outro = { ...FALHA, motivo: "outro", motivoTexto: "Acordei tarde" };
+  const escrito = await registrar(ana.bloco, outro, ana.token);
+  expect((await escrito.json()).bloco).toMatchObject(outro);
+});
+
 it.each([
   ["sem resultado", {}],
   ["resultado que não existe", { resultado: "talvez" }],
   ["não feito sem mais nada", { resultado: "nao_feito" }],
   ["parcial sem motivo", { ...FALHA, resultado: "parcial", motivo: undefined }],
   ["motivo que não existe", { ...FALHA, motivo: "preguica" }],
-  ["frase vazia", { ...FALHA, motivoTexto: "  " }],
+  ["frase longa demais", { ...FALHA, motivoTexto: "a".repeat(281) }],
+  ["outro sem texto", { ...FALHA, motivo: "outro", motivoTexto: undefined }],
+  ["outro só com pontuação", { ...FALHA, motivo: "outro", motivoTexto: " ... " }],
+  ["outro longo demais", { ...FALHA, motivo: "outro", motivoTexto: "a".repeat(41) }],
   ["ação vazia", { ...FALHA, acao: "" }],
   ["ação longa demais", { ...FALHA, acao: "a".repeat(281) }],
 ])("recusa %s", async (_nome, corpo) => {

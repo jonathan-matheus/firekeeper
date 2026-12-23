@@ -10,8 +10,10 @@ import { Estado } from "@/components/estado";
 import { Folha } from "@/components/folha";
 import { Opcao } from "@/components/opcao";
 import {
+  chaveDoMotivo,
   FRASE_MAXIMA,
   MOTIVOS,
+  OUTRO_MOTIVO_MAXIMO,
   pedeMotivo,
   type Motivo,
   type Resultado,
@@ -28,10 +30,16 @@ import {
 import { horaDe, type BlocoDoDia } from "../hoje/bloco";
 import { useEndereco } from "../use-endereco";
 
-type Props = { blocos: BlocoDoDia[]; hoje: string; tela: "Hoje" | "Semana" };
+type Props = {
+  blocos: BlocoDoDia[];
+  /** Os que a pessoa já escreveu várias vezes em "Outro". */
+  motivosFrequentes: string[];
+  hoje: string;
+  tela: "Hoje" | "Semana";
+};
 
 /** Abre pelo endereço, "?encerrar=<id do bloco>", por cima da tela Hoje ou da Semana. */
-export function Encerrar({ blocos, hoje, tela }: Props) {
+export function Encerrar({ blocos, motivosFrequentes, hoje, tela }: Props) {
   const id = useSearchParams().get("encerrar");
   const bloco = blocos.find((b) => b.id === id);
   const possiveis = bloco ? resultadosPossiveis(bloco, hoje) : [];
@@ -42,6 +50,7 @@ export function Encerrar({ blocos, hoje, tela }: Props) {
       bloco={bloco}
       possiveis={possiveis}
       blocos={blocos}
+      motivosFrequentes={motivosFrequentes}
       hoje={hoje}
       tela={tela}
     />
@@ -61,6 +70,7 @@ function Passos({
   bloco,
   possiveis,
   blocos,
+  motivosFrequentes,
   hoje,
   tela,
 }: Props & { bloco: BlocoDoDia; possiveis: Resultado[] }) {
@@ -71,19 +81,39 @@ function Passos({
   // Ao mudar um resultado, o que já foi escrito continua ali.
   const [motivo, setMotivo] = useState<Motivo | null>(bloco.motivo);
   const [motivoTexto, setMotivoTexto] = useState(bloco.motivoTexto ?? "");
+  // O motivo frequente escolhido: é um "outro" que não precisa ser escrito.
+  const [frequente, setFrequente] = useState<string | null>(() => {
+    if (bloco.motivo !== "outro" || !bloco.motivoTexto) return null;
+    const chave = chaveDoMotivo(bloco.motivoTexto);
+    return motivosFrequentes.find((f) => chaveDoMotivo(f) === chave) ?? null;
+  });
   const [acao, setAcao] = useState(bloco.acao ?? "");
   const [fim, setFim] = useState<Fim | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const fechar = () => router.replace(endereco(), { scroll: false });
-  const completo = !!motivo && !!motivoTexto.trim() && !!acao.trim();
+  const escrevendoOutro = motivo === "outro" && !frequente;
+  // Um registro antigo pode ter um detalhe junto do motivo pronto: ele continua
+  // à vista, para não se perder ao salvar de novo.
+  const comDetalhe = motivo !== "outro" && motivo === bloco.motivo && !!bloco.motivoTexto;
+  const completo =
+    !!motivo && (!escrevendoOutro || !!chaveDoMotivo(motivoTexto)) && !!acao.trim();
 
   function escolher(resultado: Resultado) {
     if (enviando) return;
     setErro(null);
     if (pedeMotivo(resultado)) return setFalha(resultado);
     void registrar(resultado);
+  }
+
+  function escolherMotivo(opcao: Motivo, escolhido: string | null = null) {
+    setMotivo(opcao);
+    setFrequente(escolhido);
+    // Um detalhe antigo e longo não cabe como nome de motivo.
+    if (opcao === "outro" && !escolhido && motivoTexto.trim().length > OUTRO_MOTIVO_MAXIMO) {
+      setMotivoTexto("");
+    }
   }
 
   function salvar(evento: SubmitEvent<HTMLFormElement>) {
@@ -97,7 +127,14 @@ function Passos({
     const resposta = await pedir<{ bloco: { acao: string | null; perguntarEm: string | null } }>(
       "PUT",
       `/api/blocos/${bloco.id}/resultado`,
-      pedeMotivo(resultado) ? { resultado, motivo, motivoTexto, acao } : { resultado },
+      pedeMotivo(resultado)
+        ? {
+            resultado,
+            motivo,
+            motivoTexto: frequente ?? (escrevendoOutro || comDetalhe ? motivoTexto : ""),
+            acao,
+          }
+        : { resultado },
     );
     setEnviando(false);
     if (!resposta.ok) return setErro(resposta.erro.mensagem);
@@ -194,22 +231,40 @@ function Passos({
           Motivo
         </h3>
         <Opcoes rotuloEm={`${id}-titulo-motivo`}>
-          {MOTIVOS.map((opcao) => (
-            <Opcao key={opcao} escolhida={opcao === motivo} onClick={() => setMotivo(opcao)}>
+          {MOTIVOS.filter((opcao) => opcao !== "outro").map((opcao) => (
+            <Opcao key={opcao} escolhida={opcao === motivo} onClick={() => escolherMotivo(opcao)}>
               {NOMES_MOTIVO[opcao]}
             </Opcao>
           ))}
+          {motivosFrequentes.map((escrito) => (
+            <Opcao
+              key={`frequente:${escrito}`}
+              escolhida={escrito === frequente}
+              onClick={() => escolherMotivo("outro", escrito)}
+              className="max-w-full"
+            >
+              <span className="truncate">{escrito}</span>
+            </Opcao>
+          ))}
+          <Opcao escolhida={escrevendoOutro} onClick={() => escolherMotivo("outro")}>
+            {NOMES_MOTIVO.outro}
+          </Opcao>
         </Opcoes>
-        <CampoTexto
-          id={`${id}-texto`}
-          rotulo="Conte o que houve"
-          tipoDoRotulo="escondido"
-          placeholder="Conte o que houve"
-          maxLength={FRASE_MAXIMA}
-          className="mt-(--espaco-12)"
-          value={motivoTexto}
-          onChange={(evento) => setMotivoTexto(evento.target.value)}
-        />
+        {(escrevendoOutro || comDetalhe) && (
+          <CampoTexto
+            // Outro campo, para o foco ir a ele quando "Outro" é tocado.
+            key={escrevendoOutro ? "outro" : "detalhe"}
+            id={`${id}-texto`}
+            rotulo="Conte o que houve"
+            tipoDoRotulo="escondido"
+            placeholder="Conte o que houve"
+            autoFocus={escrevendoOutro && bloco.motivo !== "outro"}
+            maxLength={escrevendoOutro ? OUTRO_MOTIVO_MAXIMO : FRASE_MAXIMA}
+            className="mt-(--espaco-12)"
+            value={motivoTexto}
+            onChange={(evento) => setMotivoTexto(evento.target.value)}
+          />
+        )}
         <CampoTexto
           id={`${id}-acao`}
           rotulo="O que vou fazer diferente?"
