@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados e dos objetivos, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar, a tela Semana e a tela Objetivos. A tela de Revisão ainda está vazia.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados, dos objetivos e da revisão, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar, a tela Semana e a tela Objetivos. A tela de Revisão ainda está vazia.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -116,6 +116,7 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `PATCH /api/objetivos/<id>` | Edita o objetivo. 200, 400, 404 ou 409 |
 | `DELETE /api/objetivos/<id>` | Exclui o objetivo e os passos. 204 ou 404 |
 | `PUT /api/passos/<id>/progresso` | Registra quanto do passo já foi feito. 200, 400, 404 ou 409 |
+| `GET /api/revisao` | Os números da semana passada ou da semana de um dia (`?semana=2026-12-14`). 200 ou 400 |
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
@@ -162,6 +163,14 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **Progresso:** `{ "feitos": 2 }` é o total, e não quanto somar, para um pedido repetido não contar duas vezes. A resposta é `{ objetivo, abriu }`, em que `abriu` é o próximo passo, só quando este se completa. Um passo ainda fechado responde 409 `passo_fechado`. Diminuir reabre um passo concluído, e o andamento do seguinte fica guardado. Só vale para o último concluído: nos outros, a resposta é 409 `passo_concluido`.
 - **Editar os passos:** envie a lista inteira, na nova ordem, com o `id` dos que já existem. O que faltar é excluído. Os concluídos ficam no começo, e só o texto deles muda (409 `passo_concluido`). A quantidade precisa ser maior que o já feito (409 `quantidade_ja_feita`).
 - **Prazo:** é um mês, e não pode ser um que já passou. Se venceu depois, o resto ainda pode ser editado.
+
+**Revisão:** devolve `{ hoje, de, ate, cumprido, anterior, dispensados, unicaCoisa, rotinas, compromissos, dias, motivos, acoes }`. As contas ficam em `src/lib/revisao.ts`, com testes. Vai até a semana atual.
+
+- **O que conta:** o bloco que já terminou ou já tem resultado. O que terminou sem resultado entra no total e aparece em `cumprido.semResultado`. Os dispensados, os remarcados e os cancelados não entram.
+- **Percentual:** feitos e realizados sobre o total. Sem nenhum bloco, é `null`, e não zero. A `anterior.diferenca` é em pontos.
+- **`unicaCoisa`** já está dentro de `rotinas`. Em `naoFeitos`, entram também as faltas.
+- **`motivos`:** do mais comum para o menos comum. O `horario` só vem quando o motivo se repete numa janela de até 3 horas.
+- **`acoes`:** as combinadas nos blocos daquela semana, já avaliadas ou não. `podeAvaliar` diz se os 7 dias passaram.
 
 ## Rotinas, compromissos e blocos
 
