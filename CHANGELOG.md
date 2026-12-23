@@ -4,6 +4,8 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+## [1.1.0] - 2026-12-23
+
 ### Novidades
 - **A Única Coisa em vários horários:** ao marcar outra rotina no mesmo dia, escolha "É a mesma coisa", e as duas valem juntas. Na Revisão, o dia só conta como cumprido com todos os blocos dela feitos.
 
