@@ -1,0 +1,26 @@
+# Firekeeper (/root/firekeeper/). Na VPS, fica em /root/proxy/sites/.
+#
+# O DNS tem só o registro A, sem AAAA. Por IPv6, o proxy vê todos os visitantes
+# com o mesmo IP, e o limite de tentativas de login seria dividido entre todos.
+firekeeper.getbonfire.com.br {
+	encode zstd gzip
+
+	# O app só recebe textos curtos.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# Nenhum site pode abrir o app dentro de uma moldura.
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		# É de uso pessoal: não deve aparecer em buscas.
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy firekeeper-app:3000
+}

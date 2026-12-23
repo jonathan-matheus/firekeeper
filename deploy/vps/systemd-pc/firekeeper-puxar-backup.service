@@ -1,0 +1,6 @@
+[Unit]
+Description=Copia para o PC os backups do Firekeeper que está na VPS
+
+[Service]
+Type=oneshot
+ExecStart=%h/Documentos/Bonfire/firekeeper/deploy/vps/puxar-backup.sh

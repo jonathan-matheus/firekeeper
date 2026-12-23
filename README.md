@@ -258,6 +258,52 @@ docker build -t firekeeper:$(node -p 'require("./package.json").version') .
 - **Usuário:** roda sem root, com o usuário `node`.
 - **Login só com HTTPS**, menos no `localhost`: em produção, o cookie da sessão é `Secure`.
 
+## Produção na VPS
+
+O app fica em `/root/firekeeper/`, na VPS `bf_fedora_44`, no endereço https://firekeeper.getbonfire.com.br. Os arquivos estão em `deploy/vps/`. O merge de um PR não publica nada.
+
+- **Rede:** nenhuma porta publicada. Só o proxy Caddy fala com o app, e cuida do HTTPS. O banco fica numa rede interna.
+- **DNS:** só o registro A, para `179.197.64.118`, sem AAAA. Por IPv6, o proxy vê todos os visitantes com o mesmo IP, e o limite de tentativas de login seria dividido entre todos.
+- **Dados:** os da VPS são separados dos do PC.
+
+### Primeira publicação
+
+1. Crie o registro A do subdomínio na Hostinger.
+2. No PC, monte e envie a imagem, os arquivos e a configuração do proxy:
+
+   ```bash
+   V=$(node -p 'require("./package.json").version')
+   docker build -t firekeeper:$V .
+   docker save firekeeper:$V | gzip -1 | ssh bf_fedora_44 'gunzip | docker load'
+   ssh bf_fedora_44 'mkdir -p -m 700 /root/firekeeper'
+   scp deploy/vps/{compose.yml,.env.example,backup.sh,restaurar.sh,testar-backup.sh} bf_fedora_44:/root/firekeeper/
+   scp deploy/vps/systemd/* bf_fedora_44:/etc/systemd/system/
+   scp deploy/vps/firekeeper.getbonfire.com.br.caddy bf_fedora_44:/root/proxy/sites/
+   ```
+
+3. Na VPS, em `/root/firekeeper/`: copie o `.env.example` para `.env`, com `chmod 600`, preencha a senha do banco e o e-mail, e rode `docker compose up -d`.
+4. Ligue o endereço: `docker exec proxy caddy validate --config /etc/caddy/Caddyfile` e, se estiver certo, `docker exec proxy caddy reload --config /etc/caddy/Caddyfile`.
+5. Crie a conta e teste o e-mail: `docker compose exec app npm run conta criar <e-mail>` e `docker compose exec app npm run email <e-mail>`.
+6. Ligue o backup: `systemctl daemon-reload && systemctl enable --now firekeeper-backup.timer`. No PC, copie `deploy/vps/systemd-pc/*` para `~/.config/systemd/user/` e rode `systemctl --user daemon-reload && systemctl --user enable --now firekeeper-puxar-backup.timer`.
+7. Copie também o arquivo `.caddy` para `infra/proxy/sites/`, no PC, que guarda a cópia do proxy.
+
+### Versão nova
+
+Suba a versão do `package.json` num PR. Depois do merge, monte e envie a imagem, como acima, e troque a versão, com um backup antes:
+
+```bash
+ssh bf_fedora_44 "cd /root/firekeeper && ./backup.sh && sed -i 's/^FIREKEEPER_VERSAO=.*/FIREKEEPER_VERSAO=$V/' .env && docker compose up -d app"
+```
+
+Para voltar atrás, ponha a versão anterior no `.env` e rode `docker compose up -d app`. Se a versão nova trouxe uma migração, restaure também o backup.
+
+### Backup
+
+- **Na VPS:** todo dia às 03:40, em `/root/backups/firekeeper/`, por 7 dias.
+- **No PC:** copiado todo dia às 12:55 para `~/Backups/firekeeper/`, por 30 dias, com a cópia conferida.
+- **Testar:** `deploy/vps/testar-backup.sh <arquivo>` restaura num banco descartável e mostra o que voltou, sem tocar na produção.
+- **Restaurar:** na VPS, `./restaurar.sh <arquivo>`. O backup entra primeiro num banco à parte e só depois troca de lugar com o atual, que fica guardado em `antes-da-restauracao-….sql.gz`. Esse arquivo não é apagado sozinho.
+
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
@@ -292,6 +338,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 - `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos, agenda e conflitos. Os testes ficam em `__tests__/`.
 - `public/icones/`: os ícones do app instalado.
 - `scripts/`: os comandos de contas (`conta.ts`), de teste do e-mail (`email.ts`) e dos ícones (`icones.ts`), e o que aplica as migrações em produção (`migrar.ts`).
+- `deploy/vps/`: o que roda na VPS (compose, proxy e backup).
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
 - `video/`: apresentação do conceito. `apresentacao.html` é a fonte e `exportar.py` gera o MP4 (precisa de `playwright`, `numpy` e `ffmpeg`). As telas do vídeo são ilustrativas, não o protótipo.
