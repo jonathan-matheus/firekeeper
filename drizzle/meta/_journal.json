@@ -43,6 +43,13 @@
       "when": 1797986472597,
       "tag": "0005_objetivos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797987907500,
+      "tag": "0006_objetivo_unico",
+      "breakpoints": true
     }
   ]
 }

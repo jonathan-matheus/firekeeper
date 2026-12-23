@@ -7,7 +7,14 @@ import { Aviso } from "@/components/aviso";
 import { BlocoSemana } from "@/components/bloco-semana";
 import { Botao, BotaoLink } from "@/components/botao";
 import { BotaoIcone } from "@/components/botao-icone";
-import { Campo, CampoData, CampoEscolha, CampoTexto } from "@/components/campo";
+import {
+  Campo,
+  CampoData,
+  CampoEscolha,
+  CampoNumerado,
+  CampoSelecao,
+  CampoTexto,
+} from "@/components/campo";
 import { CartaoLink } from "@/components/cartao-link";
 import { Chave } from "@/components/chave";
 import { DiasDaSemana } from "@/components/dias-da-semana";
@@ -96,6 +103,14 @@ export function Mostruario() {
             texto={data && escreverDia(data)}
             aoMudar={setData}
           />
+          <CampoSelecao
+            id="ds-selecao"
+            rotulo="Seleção"
+            vazio="Escolha"
+            defaultValue=""
+            grupos={[{ nome: "2029", opcoes: [{ valor: "2029-12", texto: "Dezembro de 2029" }] }]}
+          />
+          <CampoNumerado id="ds-numerado" nome="Passo" numero={1} defaultValue="Texto do campo" aoRemover={() => {}} />
           <CampoTexto id="ds-texto" rotulo="Várias linhas" linhas={2} defaultValue="Texto do campo" />
           <CampoTexto id="ds-pergunta" rotulo="Pergunta" tipoDoRotulo="pergunta" defaultValue="Texto do campo" />
         </div>

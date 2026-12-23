@@ -4,10 +4,11 @@ import { db } from "@/db";
 import { usuarios } from "@/db/schema";
 import { quantidadeDoTitulo } from "@/lib/campos-objetivo";
 import {
-  definirObjetivo,
+  cadastrarObjetivo,
   editarObjetivo,
-  listarObjetivos,
+  excluirObjetivo,
   registrarProgresso,
+  verObjetivo,
   type Objetivo,
 } from "@/lib/objetivos";
 
@@ -33,8 +34,8 @@ beforeEach(async () => {
 });
 
 async function definir(resto = {}) {
-  const r = await definirObjetivo(db, ana, { ...DADOS, ...resto }, { agora: AGORA });
-  if (r.situacao !== "definido") throw new Error(r.situacao);
+  const r = await cadastrarObjetivo(db, ana, { ...DADOS, ...resto }, { agora: AGORA });
+  if (r.situacao !== "cadastrado") throw new Error(r.situacao);
   return r.objetivo;
 }
 const fazer = (passoId: string, feitos: number) => registrarProgresso(db, ana, passoId, feitos);
@@ -61,10 +62,10 @@ describe("quantidadeDoTitulo", () => {
   ])("%s", (titulo, esperado) => expect(quantidadeDoTitulo(titulo)).toBe(esperado));
 });
 
-describe("definirObjetivo", () => {
+describe("cadastrarObjetivo", () => {
   it("abre só o primeiro passo e conta pelo texto", async () => {
     const objetivo = await definir();
-    expect(objetivo).toMatchObject({ prazo: "2029-12", encerradoEm: null });
+    expect(objetivo).toMatchObject({ prazo: "2029-12", passos: { length: 3 } });
     expect(resumo(objetivo)).toEqual([
       "Enviar 3 propostas: 0/3 atual",
       "Marcar 2 reuniões: 0/2 fechado",
@@ -75,27 +76,22 @@ describe("definirObjetivo", () => {
     const { passos } = await definir({ passos: [{ titulo: "Enviar 3 propostas", quantidade: 1 }] });
     expect(passos[0].quantidade).toBe(1);
   });
-  it("manda o anterior para o histórico, com o que foi feito", async () => {
-    const antigo = await definir();
-    await feito(antigo.passos[0].id, 2);
-    const novo = await definir({ titulo: "Morar na praia" });
-    const { atual, anteriores } = await listarObjetivos(db, ana);
-    expect(atual).toEqual(novo);
-    expect(anteriores).toMatchObject([{ id: antigo.id, encerradoEm: AGORA }]);
-    expect(anteriores[0].passos[0].feitos).toBe(2);
-    expect((await fazer(antigo.passos[0].id, 3)).situacao).toBe("objetivo_encerrado");
-    expect((await editar(antigo, { titulo: "x" })).situacao).toBe("objetivo_encerrado");
+  it("é um só: o segundo é recusado, até em pedidos ao mesmo tempo", async () => {
+    const pedir = () => cadastrarObjetivo(db, ana, DADOS, { agora: AGORA });
+    const situacoes = (await Promise.all([pedir(), pedir()])).map((r) => r.situacao);
+    expect(situacoes.sort()).toEqual(["cadastrado", "ja_existe"]);
   });
-  it("dois pedidos ao mesmo tempo deixam só um ativo", async () => {
-    await Promise.all([definir(), definir({ titulo: "Outro" })]);
-    const { atual, anteriores } = await listarObjetivos(db, ana);
-    expect(atual).not.toBeNull();
-    expect(anteriores).toHaveLength(1);
+  it("depois de excluir, dá para cadastrar outro", async () => {
+    const { id } = await definir();
+    expect(await excluirObjetivo(db, ana, id)).toBe(true);
+    expect(await verObjetivo(db, ana)).toBeNull();
+    expect(await excluirObjetivo(db, ana, id)).toBe(false);
+    expect((await definir({ titulo: "Morar na praia" })).titulo).toBe("Morar na praia");
   });
   it("aceita o mês atual, e não um que já passou", async () => {
-    expect((await definir({ prazo: "2026-12" })).prazo).toBe("2026-12");
-    const passado = await definirObjetivo(db, ana, { ...DADOS, prazo: "2026-11" }, { agora: AGORA });
+    const passado = await cadastrarObjetivo(db, ana, { ...DADOS, prazo: "2026-11" }, { agora: AGORA });
     expect(passado.situacao).toBe("prazo_passado");
+    expect((await definir({ prazo: "2026-12" })).prazo).toBe("2026-12");
   });
 });
 
@@ -121,14 +117,16 @@ describe("registrarProgresso", () => {
     expect((await fazer(passos[1].id, 1)).situacao).toBe("passo_fechado");
     expect(await fazer(passos[0].id, 4)).toEqual({ situacao: "acima_da_quantidade", quantidade: 3 });
   });
-  it("dá para corrigir um toque a mais, até o seguinte começar", async () => {
+  it("dá para desmarcar o último concluído, sem perder o andamento do seguinte", async () => {
     const { passos } = await definir();
     await feito(passos[0].id, 3);
     const { objetivo } = await feito(passos[0].id, 2);
     expect(objetivo.passos.map((p) => p.situacao)).toEqual(["atual", "fechado", "fechado"]);
     await feito(passos[0].id, 3);
     await feito(passos[1].id, 1);
-    expect((await fazer(passos[0].id, 2)).situacao).toBe("passo_concluido");
+    const depois = (await feito(passos[0].id, 2)).objetivo.passos;
+    expect(depois.map((p) => p.situacao)).toEqual(["atual", "fechado", "fechado"]);
+    expect((await feito(passos[0].id, 3)).abriu).toMatchObject({ situacao: "atual", feitos: 1 });
   });
   it("o último passo conclui tudo, sem abrir outro, e ainda pode ser corrigido", async () => {
     const { passos } = await definir();
@@ -200,6 +198,7 @@ describe("editarObjetivo", () => {
   });
   it("recusa um passo repetido ou de outro objetivo", async () => {
     const antigo = await definir();
+    await excluirObjetivo(db, ana, antigo.id);
     const o = await definir();
     const [passo] = manter(o);
     expect((await editar(o, { passos: [passo, passo] })).situacao).toBe("passo_desconhecido");

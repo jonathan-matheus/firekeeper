@@ -1,6 +1,6 @@
 // O objetivo maior de quem está usando:
-//   GET   o atual e os anteriores
-//   POST  define outro, e o atual vai para o histórico
+//   GET   mostra, ou null se não houver
+//   POST  cadastra, se ainda não houver um
 
 import { NextResponse } from "next/server";
 
@@ -8,11 +8,11 @@ import { db } from "@/db";
 import { comUsuario, lerJson } from "@/lib/api";
 import { pedidoInvalido } from "@/lib/api-erro";
 import { lerCamposObjetivo } from "@/lib/campos-objetivo";
-import { definirObjetivo, listarObjetivos } from "@/lib/objetivos";
+import { cadastrarObjetivo, verObjetivo } from "@/lib/objetivos";
 import { respostaDaRecusa } from "@/lib/respostas-objetivo";
 
 export const GET = comUsuario(async (_pedido, usuario) =>
-  NextResponse.json(await listarObjetivos(db, usuario.id)),
+  NextResponse.json({ objetivo: await verObjetivo(db, usuario.id) }),
 );
 
 export const POST = comUsuario(async (pedido, usuario) => {
@@ -25,7 +25,7 @@ export const POST = comUsuario(async (pedido, usuario) => {
   if (!titulo || !prazo || !passos) {
     return pedidoInvalido("Informe o objetivo, o prazo e os passos.");
   }
-  const resultado = await definirObjetivo(db, usuario.id, { titulo, prazo, passos });
-  if (resultado.situacao !== "definido") return respostaDaRecusa(resultado);
+  const resultado = await cadastrarObjetivo(db, usuario.id, { titulo, prazo, passos });
+  if (resultado.situacao !== "cadastrado") return respostaDaRecusa(resultado);
   return NextResponse.json({ objetivo: resultado.objetivo }, { status: 201 });
 });

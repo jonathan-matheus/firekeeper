@@ -1,10 +1,10 @@
 // As regras do objetivo maior. Toda função filtra pelo usuário recebido.
 //
-// Só um objetivo fica ativo: definir outro manda o atual para o histórico. Os
-// passos formam uma fila, e o atual é o primeiro que não terminou. Ele não fica
-// guardado em lugar nenhum: por isso, o próximo abre sozinho.
+// É um só por pessoa: para começar outro, ela exclui o que tem. Os passos formam
+// uma fila, e o atual é o primeiro que não terminou. Ele não fica guardado em
+// lugar nenhum: por isso, o próximo abre sozinho.
 
-import { and, asc, desc, eq, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
 import { objetivos, passos, usuarios } from "@/db/schema";
@@ -23,28 +23,49 @@ export type Objetivo = {
   id: string;
   titulo: string;
   prazo: string;
-  /** Quando deu lugar a outro. Vazio no objetivo ativo. */
-  encerradoEm: Date | null;
   passos: Passo[];
 };
 
 /** Só para os testes. Sem ele, vale o relógio do banco. */
 type Opcoes = { agora?: Date };
 
-/** O ativo e os anteriores, do mais recente para o mais antigo. */
-export async function listarObjetivos(
+export async function verObjetivo(
   db: Pick<Banco, "select">,
   usuarioId: string,
-): Promise<{ atual: Objetivo | null; anteriores: Objetivo[] }> {
-  const todos = await carregar(db, usuarioId);
+): Promise<Objetivo | null> {
+  const linhas = await db
+    .select({
+      id: objetivos.id,
+      titulo: objetivos.titulo,
+      prazo: sql<string>`to_char(${objetivos.prazo}, 'YYYY-MM')`,
+      passo: {
+        id: passos.id,
+        titulo: passos.titulo,
+        quantidade: passos.quantidade,
+        feitos: passos.feitos,
+      },
+    })
+    .from(objetivos)
+    .innerJoin(passos, eq(passos.objetivoId, objetivos.id))
+    .where(eq(objetivos.usuarioId, usuarioId))
+    .orderBy(asc(passos.ordem));
+  if (!linhas.length) return null;
+
+  const { id, titulo, prazo } = linhas[0];
+  const atual = linhas.findIndex(({ passo }) => passo.feitos < passo.quantidade);
   return {
-    atual: todos.find((o) => !o.encerradoEm) ?? null,
-    anteriores: todos.filter((o) => o.encerradoEm),
+    id,
+    titulo,
+    prazo,
+    passos: linhas.map(({ passo }, lugar) => ({
+      ...passo,
+      situacao:
+        passo.feitos === passo.quantidade ? "concluido" : lugar === atual ? "atual" : "fechado",
+    })),
   };
 }
 
-/** Define o objetivo maior. O que estava ativo vai para o histórico. */
-export async function definirObjetivo(
+export async function cadastrarObjetivo(
   db: Pick<Banco, "transaction">,
   usuarioId: string,
   dados: CamposObjetivo,
@@ -52,14 +73,11 @@ export async function definirObjetivo(
 ) {
   return db.transaction(async (tx) => {
     await travarObjetivos(tx, usuarioId);
+    if (await verObjetivo(tx, usuarioId)) return { situacao: "ja_existe" as const };
     if (dados.prazo < (await mesAtual(tx, agora))) return { situacao: "prazo_passado" as const };
     // Um id aqui seria de um passo de outro objetivo.
     if (dados.passos.some((p) => p.id)) return { situacao: "passo_desconhecido" as const };
 
-    await tx
-      .update(objetivos)
-      .set({ encerradoEm: instante(agora) })
-      .where(and(eq(objetivos.usuarioId, usuarioId), isNull(objetivos.encerradoEm)));
     const [{ id }] = await tx
       .insert(objetivos)
       .values({ usuarioId, titulo: dados.titulo, prazo: `${dados.prazo}-01` })
@@ -73,13 +91,25 @@ export async function definirObjetivo(
         quantidade: p.quantidade ?? quantidadeDoTitulo(p.titulo) ?? 1,
       })),
     );
-    const [objetivo] = await carregar(tx, usuarioId, id);
-    return { situacao: "definido" as const, objetivo };
+    return { situacao: "cadastrado" as const, objetivo: (await verObjetivo(tx, usuarioId))! };
   });
 }
 
+/** Exclui o objetivo e os passos. Diz se ele existia. */
+export async function excluirObjetivo(
+  db: Pick<Banco, "delete">,
+  usuarioId: string,
+  id: string,
+): Promise<boolean> {
+  const excluidos = await db
+    .delete(objetivos)
+    .where(and(eq(objetivos.usuarioId, usuarioId), eq(objetivos.id, id)))
+    .returning({ id: objetivos.id });
+  return excluidos.length > 0;
+}
+
 /**
- * Muda o objetivo ativo. Os passos, quando enviados, são a lista inteira na nova
+ * Muda o objetivo. Os passos, quando enviados, são a lista inteira na nova
  * ordem: o que faltar é excluído. Os concluídos ficam, no começo da fila, e só o
  * texto deles muda.
  */
@@ -92,9 +122,8 @@ export async function editarObjetivo(
 ) {
   return db.transaction(async (tx) => {
     await travarObjetivos(tx, usuarioId);
-    const [atual] = await carregar(tx, usuarioId, id);
-    if (!atual) return { situacao: "nao_encontrado" as const };
-    if (atual.encerradoEm) return { situacao: "objetivo_encerrado" as const };
+    const atual = await verObjetivo(tx, usuarioId);
+    if (atual?.id !== id) return { situacao: "nao_encontrado" as const };
 
     const { titulo, prazo } = mudancas;
     // Um prazo que já venceu pode ficar como está, enquanto o resto é editado.
@@ -112,8 +141,7 @@ export async function editarObjetivo(
         .set({ titulo, prazo: prazo && `${prazo}-01` })
         .where(and(eq(objetivos.usuarioId, usuarioId), eq(objetivos.id, id)));
     }
-    const [objetivo] = await carregar(tx, usuarioId, id);
-    return { situacao: "editado" as const, objetivo };
+    return { situacao: "editado" as const, objetivo: (await verObjetivo(tx, usuarioId))! };
   });
 }
 
@@ -130,18 +158,16 @@ export async function registrarProgresso(
 ) {
   return db.transaction(async (tx) => {
     await travarObjetivos(tx, usuarioId);
-    const objetivo = (await carregar(tx, usuarioId)).find((o) =>
-      o.passos.some((p) => p.id === passoId),
-    );
-    if (!objetivo) return { situacao: "nao_encontrado" as const };
-    if (objetivo.encerradoEm) return { situacao: "objetivo_encerrado" as const };
+    const objetivo = await verObjetivo(tx, usuarioId);
+    const lugar = objetivo?.passos.findIndex((p) => p.id === passoId) ?? -1;
+    if (!objetivo || lugar < 0) return { situacao: "nao_encontrado" as const };
 
-    const lugar = objetivo.passos.findIndex((p) => p.id === passoId);
     const passo = objetivo.passos[lugar];
     const proximo = objetivo.passos.at(lugar + 1);
     if (passo.situacao === "fechado") return { situacao: "passo_fechado" as const };
-    // Um toque a mais pode ser corrigido, até o passo seguinte começar.
-    if (passo.situacao === "concluido" && proximo && (proximo.feitos || proximo.situacao !== "atual")) {
+    // Só o último concluído volta atrás: desmarcar um do meio deixaria um passo
+    // concluído depois do atual. O que já foi feito no seguinte fica guardado.
+    if (passo.situacao === "concluido" && proximo?.situacao === "concluido") {
       return { situacao: "passo_concluido" as const };
     }
     if (feitos > passo.quantidade) {
@@ -155,7 +181,7 @@ export async function registrarProgresso(
         .set({ feitos, concluidoEm: completou ? instante(agora) : null })
         .where(and(eq(passos.usuarioId, usuarioId), eq(passos.id, passoId)));
     }
-    const [novo] = await carregar(tx, usuarioId, objetivo.id);
+    const novo = (await verObjetivo(tx, usuarioId))!;
     return {
       situacao: "registrado" as const,
       objetivo: novo,
@@ -215,47 +241,6 @@ async function trocarPassos(
     }
   }
   return null;
-}
-
-async function carregar(
-  db: Pick<Banco, "select">,
-  usuarioId: string,
-  id?: string,
-): Promise<Objetivo[]> {
-  const linhas = await db
-    .select({
-      id: objetivos.id,
-      titulo: objetivos.titulo,
-      prazo: sql<string>`to_char(${objetivos.prazo}, 'YYYY-MM')`,
-      encerradoEm: objetivos.encerradoEm,
-      passo: {
-        id: passos.id,
-        titulo: passos.titulo,
-        quantidade: passos.quantidade,
-        feitos: passos.feitos,
-      },
-    })
-    .from(objetivos)
-    .innerJoin(passos, eq(passos.objetivoId, objetivos.id))
-    .where(and(eq(objetivos.usuarioId, usuarioId), id ? eq(objetivos.id, id) : undefined))
-    .orderBy(desc(objetivos.encerradoEm), asc(objetivos.id), asc(passos.ordem));
-
-  const porId = new Map<string, Objetivo>();
-  for (const { passo, ...dados } of linhas) {
-    const objetivo = porId.get(dados.id) ?? { ...dados, passos: [] };
-    porId.set(dados.id, objetivo);
-    const anterior = objetivo.passos.at(-1);
-    objetivo.passos.push({
-      ...passo,
-      situacao:
-        passo.feitos === passo.quantidade
-          ? "concluido"
-          : !anterior || anterior.situacao === "concluido"
-            ? "atual"
-            : "fechado",
-    });
-  }
-  return [...porId.values()];
 }
 
 /** Duas abas podem mudar ao mesmo tempo: uma espera a outra. */

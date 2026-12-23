@@ -4,6 +4,9 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+### Novidades
+- **Objetivos:** cadastre o objetivo maior, com prazo, e os passos até ele. Cada "+1" conta o que já foi feito, e o próximo passo abre quando o atual termina.
+
 ## [0.1.1] - 2026-12-22
 
 ### Correções

@@ -7,7 +7,7 @@ export function respostaDaRecusa(
     | {
         situacao:
           | "nao_encontrado"
-          | "objetivo_encerrado"
+          | "ja_existe"
           | "prazo_passado"
           | "passo_desconhecido"
           | "concluidos_mudaram"
@@ -20,8 +20,8 @@ export function respostaDaRecusa(
   switch (recusa.situacao) {
     case "nao_encontrado":
       return erroDaApi(404, "nao_encontrado", "Este objetivo ou passo não existe mais.");
-    case "objetivo_encerrado":
-      return erroDaApi(409, "objetivo_encerrado", "Este objetivo está no histórico e não muda mais.");
+    case "ja_existe":
+      return erroDaApi(409, "ja_existe", "Você já tem um objetivo. Edite ou exclua o atual.");
     case "prazo_passado":
       return pedidoInvalido("O prazo não pode ser um mês que já passou.");
     case "passo_desconhecido":
@@ -33,7 +33,7 @@ export function respostaDaRecusa(
         "Os passos concluídos continuam no começo da lista, na mesma ordem.",
       );
     case "passo_concluido":
-      return erroDaApi(409, "passo_concluido", "O passo seguinte já começou: este não muda mais.");
+      return erroDaApi(409, "passo_concluido", "Desmarque antes o passo seguinte.");
     case "passo_fechado":
       return erroDaApi(409, "passo_fechado", "Este passo abre quando o atual terminar.");
     case "quantidade_ja_feita":
