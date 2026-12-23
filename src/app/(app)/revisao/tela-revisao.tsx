@@ -3,6 +3,7 @@ import { escreverSemana } from "@/lib/horario";
 import type { Revisao } from "@/lib/revisao";
 import { escreverNotas } from "@/lib/textos-revisao";
 
+import { EstaSemana } from "../esta-semana";
 import { Acoes } from "./acoes";
 import { Cumprido } from "./cumprido";
 import { DiaADia } from "./dia-a-dia";
@@ -24,6 +25,7 @@ export function TelaRevisao({ revisao }: { revisao: Revisao }) {
         apoio={escreverSemana(de, ate)}
         acoes={<TrocarSemana de={de} hoje={hoje} />}
       />
+      <EstaSemana de={de} hoje={hoje} href={`/revisao?semana=${hoje}`} lugar="linha" />
       {cumprido.total ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-(--espaco-20) xl:grid-cols-2">
           <Cumprido revisao={revisao} />
