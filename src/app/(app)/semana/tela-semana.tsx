@@ -13,6 +13,7 @@ import { BotaoNovo } from "../cadastro/botao-novo";
 import { FolhaConflito } from "../conflito/folha-conflito";
 import { Detalhe } from "../detalhe/detalhe";
 import { Encerrar } from "../encerrar/encerrar";
+import { EstaSemana } from "../esta-semana";
 import type { BlocoDoDia } from "../hoje/bloco";
 import { useAgora } from "../use-agora";
 import { AvisoConflito } from "./aviso-conflito";
@@ -76,6 +77,7 @@ export function TelaSemana({ agenda, motivosFrequentes, carregadaEm }: Props) {
         aoLado={
           <>
             <div className="flex gap-1.5 lg:gap-(--espaco-8)">
+              <EstaSemana de={de} hoje={hoje} href={`/semana?dia=${hoje}`} lugar="cabecalho" />
               <BotaoIcone icone="esquerda" rotulo="Semana anterior" onClick={() => trocar(-7)} />
               <BotaoIcone
                 icone="direita"
@@ -89,6 +91,7 @@ export function TelaSemana({ agenda, motivosFrequentes, carregadaEm }: Props) {
         }
         acoes={<BotaoNovo />}
       />
+      <EstaSemana de={de} hoje={hoje} href={`/semana?dia=${hoje}`} lugar="linha" />
       <Totais totais={totais} className="max-lg:hidden xl:hidden" />
       <Grade {...semana} hoje={hoje} agora={agora} emConflito={emConflito} className="max-lg:hidden" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:hidden">

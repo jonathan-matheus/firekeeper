@@ -203,6 +203,7 @@ Fica em `src/app/(app)/semana/` e usa as posições de `src/lib/linha-do-tempo.t
 
 - **Endereço:** `/semana?dia=2026-12-24` abre a semana desse dia, já com ele escolhido no celular. Sem o dia, ou com um que não existe, vale hoje. O dia continua no endereço ao abrir e fechar o detalhe e o cadastro (`src/lib/endereco.ts`).
 - **PC:** a grade dos sete dias, com a marca de agora e as horas de cada tipo. **Celular:** a semana em miniatura e a lista do dia escolhido.
+- **"Esta semana":** volta para a semana atual, com hoje escolhido. No PC, fica junto das setas; no celular, abaixo do título, só fora da semana atual. É o mesmo botão da Revisão (`src/app/(app)/esta-semana.tsx`).
 - **Horas mostradas:** das 7h às 19h, ou mais, se houver blocos fora disso.
 - **Depois da meia-noite:** o bloco continua no dia seguinte, mas só conta uma vez nos totais.
 - **Conflito:** um aviso fixo, um por vez, abre a folha com as três saídas (`?conflito=<id do bloco>`, em `src/app/(app)/conflito/`). Depois, o aviso com "Desfazer" fica 10 segundos.
@@ -246,7 +247,7 @@ Fica em `src/app/(app)/objetivos/`. O formulário abre pelo endereço, `?objetiv
 
 ## Tela Revisão
 
-Fica em `src/app/(app)/revisao/` e abre na semana passada. As setas trocam a semana pelo endereço, `?semana=<um dia dela>`, até a atual. Os números vêm de `src/lib/revisao.ts`, e os textos, de `src/lib/textos-revisao.ts`, os dois com testes.
+Fica em `src/app/(app)/revisao/` e abre na semana passada. As setas trocam a semana pelo endereço, `?semana=<um dia dela>`, até a atual, e "Esta semana" vai direto para ela. Os números vêm de `src/lib/revisao.ts`, e os textos, de `src/lib/textos-revisao.ts`, os dois com testes.
 
 - **Cumprido:** o percentual, a diferença para a semana anterior e o que ficou fora da conta. Os blocos sem resultado aparecem no fim da barra, na cor do trilho.
 - **Dia a dia:** a barra é laranja a partir de 80%. Um dia sem blocos mostra um traço.
