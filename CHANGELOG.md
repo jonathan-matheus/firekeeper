@@ -4,6 +4,11 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+## [0.1.1] - 2026-12-22
+
+### Correções
+- **Hoje, no PC:** a linha do tempo ocupa a tela toda quando não há nada à direita. Antes, sobrava um espaço vazio.
+
 ## [0.1.0] - 2026-12-22
 
 A primeira versão no ar, em https://firekeeper.getbonfire.com.br.
