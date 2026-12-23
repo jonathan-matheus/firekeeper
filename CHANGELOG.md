@@ -4,6 +4,8 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+## [1.3.0] - 2026-12-23
+
 ### Novidades
 - **Esta semana:** um botão na Semana e na Revisão leva direto para a semana atual.
 
