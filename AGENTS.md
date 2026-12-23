@@ -72,6 +72,7 @@ Toda função nasce como rota da API, e a tela só consome. Não use Server Acti
 
 - Os arquivos usados por `scripts/conta.ts` (`src/db/`, `src/lib/contas.ts` e `src/lib/senha.ts`) rodam direto no Node, sem o Next: entre eles, importe com caminho relativo e extensão `.ts`, sem `@/`.
 - O mesmo vale para `src/lib/email.ts`, usado por `scripts/email.ts`.
+- A imagem de produção só leva para os comandos os pacotes copiados no `Dockerfile`: se um deles passar a usar outro pacote, acrescente-o lá e teste o comando dentro da imagem.
 - O relógio dos lembretes começa junto com o servidor: depois de mudar `src/lib/relogio.ts` ou `src/lib/lembretes.ts`, reinicie o app para valer.
 - Se uma classe do Tailwind não aparecer no desenvolvimento, o cache do CSS ficou velho (acontece ao trocar muitos arquivos de uma vez). Salve o `src/app/globals.css` de novo.
 
