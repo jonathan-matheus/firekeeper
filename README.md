@@ -178,6 +178,7 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 
 - **Cartão em destaque:** o bloco que está acontecendo, com o tempo que resta. Se houver dois, vale A Única Coisa e, depois, o que começou por último. Sem nenhum, mostra quanto falta para A Única Coisa. Só ela é laranja: os outros usam a cor do tipo.
 - **O dia:** uma lista, no celular, sem repetir o bloco do cartão; uma linha do tempo por hora, no PC, da primeira à última hora ocupada.
+- **Largura, no PC:** a coluna da direita só existe quando há cartão em destaque ou o "Funcionou?". Sem eles, a linha do tempo ocupa a tela toda.
 - **Atualização:** o cronômetro usa o relógio do aparelho. A tela busca os dados de novo quando o dia vira e quando a pessoa volta ao app.
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
 - **Resultados:** o bloco encerrado sai do cartão e mostra o resultado na lista e na linha do tempo. O remarcado e o cancelado ficam apagados, como o dispensado.
@@ -271,6 +272,35 @@ docker build -t firekeeper:$(node -p 'require("./package.json").version') .
 - **Usuário:** roda sem root, com o usuário `node`.
 - **Login só com HTTPS**, menos no `localhost`: em produção, o cookie da sessão é `Secure`.
 
+## Versões
+
+O Firekeeper segue o padrão **MAJOR.MINOR.PATCH** (versionamento semântico), como `0.1.0`. O que mudou em cada versão está no `CHANGELOG.md`.
+
+| Parte | Quando sobe | Exemplo |
+|---|---|---|
+| **MAJOR** | Muda algo que já existia de um jeito incompatível, ou exige uma ação de quem usa | Refazer o cadastro das rotinas |
+| **MINOR** | Novidade que não quebra nada | A tela Objetivos |
+| **PATCH** | Correção, sem novidade | Um espaço vazio na tela Hoje |
+
+- Quando uma parte sobe, as da direita voltam a zero: `0.1.3` vira `0.2.0`.
+- **Antes da 1.0.0**, o app ainda está em construção, e uma mudança incompatível sobe só o MINOR. A `1.0.0` sai quando todas as telas da versão 1 estiverem prontas.
+- **Durante o trabalho:** o PR que muda algo para quem usa acrescenta uma linha em "Não lançado", no `CHANGELOG.md`, em "Novidades" ou "Correções". Ele não mexe no número da versão.
+
+**Para lançar uma versão:**
+
+1. Numa branch `versao/X.Y.Z`, rode `docker compose exec app npm version X.Y.Z --no-git-tag-version`, que muda o `package.json` e o `package-lock.json`.
+2. No `CHANGELOG.md`, passe o que está em "Não lançado" para `## [X.Y.Z] - AAAA-MM-DD`.
+3. Abra o PR com o título `Versão X.Y.Z`. Depois do merge, marque o commit na `main` e envie só a etiqueta:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "Versão X.Y.Z" && git push origin vX.Y.Z
+   ```
+
+4. Publique na VPS, como em "Versão nova", abaixo.
+
+A imagem Docker leva o mesmo número. Para ver qual está no ar: `ssh bf_fedora_44 docker ps --filter name=firekeeper-app`.
+
 ## Produção na VPS
 
 O app fica em `/root/firekeeper/`, na VPS `bf_fedora_44`, no endereço https://firekeeper.getbonfire.com.br. Os arquivos estão em `deploy/vps/`. O merge de um PR não publica nada.
@@ -302,11 +332,13 @@ O app fica em `/root/firekeeper/`, na VPS `bf_fedora_44`, no endereço https://f
 
 ### Versão nova
 
-Suba a versão do `package.json` num PR. Depois do merge, monte e envie a imagem, como acima, e troque a versão, com um backup antes:
+Primeiro lance a versão, como em "Versões". Depois, na `main` e no commit da etiqueta, monte e envie a imagem, como acima, e troque a versão, com um backup antes:
 
 ```bash
 ssh bf_fedora_44 "cd /root/firekeeper && ./backup.sh && sed -i 's/^FIREKEEPER_VERSAO=.*/FIREKEEPER_VERSAO=$V/' .env && docker compose up -d app"
 ```
+
+Se algo em `deploy/vps/` mudou, copie também o arquivo antes.
 
 Para voltar atrás, ponha a versão anterior no `.env` e rode `docker compose up -d app`. Se a versão nova trouxe uma migração, restaure também o backup.
 

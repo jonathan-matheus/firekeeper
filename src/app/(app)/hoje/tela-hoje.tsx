@@ -35,7 +35,14 @@ export function TelaHoje({ dia, blocos, acoes, carregadaEm }: Props) {
   const [acao] = acoes;
   return (
     // No PC, a última linha estica: os cartões da direita ficam juntos, no alto.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px] xl:grid-rows-[auto_auto_1fr] xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-x-[30px]">
+    // Sem nenhum deles, a coluna some, e a linha do tempo ocupa a largura toda.
+    <div
+      className={`grid grid-cols-[minmax(0,1fr)] gap-(--espaco-16) lg:gap-y-[26px] ${
+        destaque || acao
+          ? "xl:grid-rows-[auto_auto_1fr] xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-x-[30px]"
+          : ""
+      }`}
+    >
       <Cabecalho titulo="Hoje" apoio={escreverDia(dia)} acoes={<BotaoNovo />} />
       {destaque && (
         <div className="xl:col-start-2 xl:row-start-2">

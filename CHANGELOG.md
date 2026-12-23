@@ -1,0 +1,23 @@
+# Histórico de versões
+
+O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. As regras estão no README, em "Versões".
+
+## [Não lançado]
+
+## [0.1.1] - 2026-12-22
+
+### Correções
+- **Hoje, no PC:** a linha do tempo ocupa a tela toda quando não há nada à direita. Antes, sobrava um espaço vazio.
+
+## [0.1.0] - 2026-12-22
+
+A primeira versão no ar, em https://firekeeper.getbonfire.com.br.
+
+### Novidades
+- **Hoje:** o dia em lista, no celular, ou em linha do tempo, no PC, com o bloco atual, o cronômetro e A Única Coisa em destaque.
+- **Semana:** a grade de sete dias no PC, a lista por dia no celular e o total de horas por tipo.
+- **Cadastro:** rotinas e compromissos, com edição "de hoje em diante" ou "só hoje".
+- **Conflitos:** quando um compromisso cai em cima de uma rotina, dá para mover, dispensar ou manter os dois.
+- **Encerrar bloco:** o resultado com um toque e, quando algo não sai como planejado, o motivo e o que fazer diferente. Sete dias depois, o app pergunta se funcionou.
+- **Lembretes por e-mail:** 5 minutos antes da rotina e 10 antes do compromisso.
+- **App instalável** no celular e no PC.
