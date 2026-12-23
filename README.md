@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados e dos objetivos, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados e dos objetivos, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar, a tela Semana e a tela Objetivos. A tela de Revisão ainda está vazia.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -26,7 +26,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 3. **Registro rápido:** encerrar um bloco deve levar uns 15 segundos.
 4. **Conflito:** se um compromisso cair em cima de uma rotina, o app avisa e oferece três saídas: mover o bloco (já sugerindo um horário livre), dispensar naquele dia ou manter os dois. Bloco dispensado não conta como falha, mas a revisão semanal mostra quantos foram. As três podem ser desfeitas.
 5. **Histórico:** mudar uma rotina vale dali em diante e nunca altera os blocos passados.
-6. **Objetivos:** um objetivo maior ativo, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído, e aí o app oferece reservar um horário para ele. Ao trocar o objetivo maior, o anterior fica no histórico.
+6. **Objetivos:** um objetivo maior por vez, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído, e aí o app oferece reservar um horário para ele. Não há histórico de objetivos: para começar outro, a pessoa exclui o atual.
 7. **Detalhe do bloco:** tocar em qualquer bloco abre título, descrição, horário e links. No celular, sobe uma folha de baixo; no PC, abre um painel à direita, sem sair da tela Hoje. Fecha no X ou clicando fora.
 8. **Links:** todo endereço no link ou na descrição fica clicável e abre em nova aba. Link de videochamada (Google Meet, por exemplo) vira o botão "Entrar", no detalhe e também direto no bloco.
 9. **Encerrar bloco:** primeiro só o resultado, com um toque. "Feito" e "Realizado" já terminam ali. "Parcial", "Não feito" e "Faltei" pedem motivo, uma frase e a ação preventiva, e "Salvar" só libera com os três preenchidos. A confirmação mostra a data em que o app vai perguntar se a ação funcionou (7 dias depois).
@@ -111,9 +111,10 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `PUT /api/blocos/<id>/resultado` | Registra ou troca o resultado do bloco. 200, 400, 404 ou 409 |
 | `PUT /api/blocos/<id>/avaliacao` | Responde se a ação preventiva funcionou. 200, 400, 404 ou 409 |
 | `GET /api/acoes` | As ações que esperam essa resposta. 200 |
-| `GET /api/objetivos` | O objetivo maior e os anteriores. 200 |
-| `POST /api/objetivos` | Define o objetivo maior, e o atual vai para o histórico. 201 ou 400 |
-| `PATCH /api/objetivos/<id>` | Edita o objetivo ativo. 200, 400, 404 ou 409 |
+| `GET /api/objetivos` | O objetivo maior, ou `null`. 200 |
+| `POST /api/objetivos` | Cadastra o objetivo maior. 201, 400 ou 409 |
+| `PATCH /api/objetivos/<id>` | Edita o objetivo. 200, 400, 404 ou 409 |
+| `DELETE /api/objetivos/<id>` | Exclui o objetivo e os passos. 204 ou 404 |
 | `PUT /api/passos/<id>/progresso` | Registra quanto do passo já foi feito. 200, 400, 404 ou 409 |
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
@@ -153,9 +154,9 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **Remarcar:** primeiro o resultado `remarcado`, e depois o `PATCH` do compromisso com a nova data. O bloco antigo fica no histórico, e nasce outro.
 - **"Funcionou?":** a resposta traz `perguntarEm`, 7 dias depois do registro. A partir desse dia, a ação aparece em `/api/acoes`, até receber `{ "avaliacao": "manter" }` ou `"rever"`. Antes dele, a resposta é 409 `cedo_demais`. Trocar a ação recomeça os 7 dias; corrigir só o motivo, não.
 
-**Objetivos:** `{ "titulo": "Viver da minha empresa", "prazo": "2029-12", "passos": [{ "titulo": "Enviar 3 propostas" }] }`. Para definir, os três são obrigatórios, com até 50 passos. As regras ficam em `src/lib/objetivos.ts`.
+**Objetivos:** `{ "titulo": "Viver da minha empresa", "prazo": "2029-12", "passos": [{ "titulo": "Enviar 3 propostas" }] }`. Para cadastrar, os três são obrigatórios, com até 50 passos. As regras ficam em `src/lib/objetivos.ts`.
 
-- **`GET`** devolve `{ atual, anteriores }`. O `atual` é `null` se não houver nenhum, e o que está no histórico não muda mais (409 `objetivo_encerrado`).
+- **Um por pessoa:** o `GET` devolve `{ objetivo }`, que é `null` se não houver nenhum. Cadastrar o segundo responde 409 `ja_existe`.
 - **Passo:** `{ id, titulo, quantidade, feitos, situacao }`. A `situacao` é `concluido`, `atual` ou `fechado`: o atual é sempre o primeiro que não terminou, e por isso o próximo abre sozinho.
 - **Quantidade:** sem o campo `quantidade`, ela vem do número logo depois do verbo: "Enviar 3 propostas" são 3. Sem número ali, é 1. "Faturar 10 mil reais" também é 1.
 - **Progresso:** `{ "feitos": 2 }` é o total, e não quanto somar, para um pedido repetido não contar duas vezes. A resposta é `{ objetivo, abriu }`, em que `abriu` é o próximo passo, só quando este se completa. Um passo ainda fechado responde 409 `passo_fechado`. Dá para diminuir, até o passo seguinte começar; depois, a resposta é 409 `passo_concluido`.
@@ -219,6 +220,17 @@ Fica em `src/app/(app)/encerrar/` e abre pelo endereço, `?encerrar=<id do bloco
 - **"Remarcado"** registra o resultado e abre a edição do compromisso na nova data (`?compromisso=<id>&remarcar=sim`). Fechar sem salvar mantém o resultado, sem criar outro bloco.
 - **No fim:** "A seguir" mostra o próximo bloco de hoje, ou a folha diz quando vai perguntar se a ação funcionou.
 
+## Tela Objetivos
+
+Fica em `src/app/(app)/objetivos/`. O formulário abre pelo endereço, `?objetivo`, para cadastrar e para editar. As contas e os textos ficam em `src/lib/textos-objetivo.ts`, com testes.
+
+- **Sem objetivo:** só o botão "Cadastrar objetivo".
+- **"+1":** soma um ao passo atual, e o aviso tem "Desfazer". Ao completar, a folha "Passo concluído" mostra o próximo.
+- **Formulário:** Enter abre um passo logo abaixo, até no meio da lista, e um campo vazio não vira passo. Os concluídos não podem ser removidos.
+- **Excluir:** pede confirmação e apaga também os passos. Não dá para desfazer.
+- **Pergunta de foco:** só no PC e só com uma Única Coisa por fazer, hoje ou amanhã.
+- **Ainda não entrou:** reservar um horário para o próximo passo.
+
 ## Tela de cadastro
 
 Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endereço: `?novo`, `?rotina=<id>` ou `?compromisso=<id>`. Por isso, o botão de voltar fecha, e qualquer tela abre a edição com um link.
@@ -228,7 +240,7 @@ Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endere�
 - **"Só hoje"** mostra os dados do bloco de hoje, sem perder o que já foi digitado.
 - **"Desfazer"**, depois de criar, exclui o bloco novo e devolve A Única Coisa a quem a perdeu na troca.
 - **Com quem:** os nomes são separados por vírgula ou por "e".
-- **Objetivo:** está no desenho, mas o campo só entra junto com a tela de Objetivos.
+- **Objetivo:** está no desenho, mas o campo ainda não entrou.
 
 As contas e os textos ficam em `src/lib/cadastro.ts` e `src/lib/horario.ts`, com testes. As telas chamam a API com `pedir()` (`src/lib/pedir.ts`).
 

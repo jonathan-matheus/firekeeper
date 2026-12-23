@@ -175,3 +175,97 @@ export function CampoEscolha({ id, rotulo, valor, className = "", ...resto }: Pr
     </div>
   );
 }
+
+type PropsSelecao = Omit<ComponentProps<"select">, "id" | "children"> & {
+  id: string;
+  rotulo: string;
+  /** O texto enquanto nada foi escolhido. */
+  vazio: string;
+  grupos: { nome: string; opcoes: { valor: string; texto: string }[] }[];
+  erro?: string | null;
+};
+
+/** Escolha numa lista longa: quem a mostra é o próprio aparelho. */
+export function CampoSelecao({ id, rotulo, vazio, grupos, erro, ...resto }: PropsSelecao) {
+  return (
+    <div className="flex flex-col gap-(--espaco-4)">
+      <Rotulo para={id}>{rotulo}</Rotulo>
+      <div className="relative">
+        <select
+          id={id}
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? `${id}-erro` : undefined}
+          className={`${CAIXA} cursor-pointer appearance-none truncate pr-(--espaco-32) ${erro ? "border-destaque" : "border-borda"}`}
+          {...resto}
+        >
+          <option value="" disabled>
+            {vazio}
+          </option>
+          {grupos.map((grupo) => (
+            <optgroup key={grupo.nome} label={grupo.nome}>
+              {grupo.opcoes.map((opcao) => (
+                <option key={opcao.valor} value={opcao.valor}>
+                  {opcao.texto}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-texto-apoio">
+          <Icone nome="direita" />
+        </span>
+      </div>
+      {erro && <MensagemDeErro id={`${id}-erro`}>{erro}</MensagemDeErro>}
+    </div>
+  );
+}
+
+type PropsNumerado = Omit<ComponentProps<"input">, "id"> & {
+  id: string;
+  /** O lugar na lista, a partir de 1. */
+  numero: number;
+  /** O que a lista guarda: "Passo" dá o nome "Passo 1" ao leitor de tela. */
+  nome: string;
+  erro?: string | null;
+  /** Sem ele, o item não pode sair da lista. */
+  aoRemover?: () => void;
+};
+
+/** Um item de uma lista em ordem: "1. Enviar 3 propostas". */
+export function CampoNumerado({
+  id,
+  numero,
+  nome,
+  erro,
+  aoRemover,
+  ...resto
+}: PropsNumerado) {
+  return (
+    <div className="flex flex-col gap-(--espaco-4)">
+      <Rotulo para={id} tipo="escondido">{`${nome} ${numero}`}</Rotulo>
+      <div
+        className={`flex items-center gap-(--espaco-4) pr-0 focus-within:border-destaque ${CAIXA} ${erro ? "border-destaque" : "border-borda"}`}
+      >
+        <span aria-hidden="true">{numero}.</span>
+        <input
+          id={id}
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? `${id}-erro` : undefined}
+          className="h-full min-w-0 flex-1 bg-transparent outline-none"
+          {...resto}
+        />
+        {aoRemover && (
+          <button
+            type="button"
+            aria-label={`Remover ${nome.toLowerCase()} ${numero}`}
+            onClick={aoRemover}
+            className="flex h-full w-11 shrink-0 cursor-pointer items-center justify-center text-texto-apoio"
+          >
+            <Icone nome="fechar" />
+          </button>
+        )}
+      </div>
+      {erro && <MensagemDeErro id={`${id}-erro`}>{erro}</MensagemDeErro>}
+    </div>
+  );
+}

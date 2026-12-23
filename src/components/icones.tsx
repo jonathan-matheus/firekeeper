@@ -29,6 +29,12 @@ const DESENHOS = {
     <path d="M14 5h5v5M19 5l-8 8M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
   ),
   feito: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  trava: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="3" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
 };
 
 export type NomeDoIcone = keyof typeof DESENHOS;
