@@ -243,6 +243,21 @@ O manifesto fica em `src/app/manifest.ts`, e os ícones, em `public/icones/` e `
 - **Ícones:** saem da chama da marca com `npm run icones` (`scripts/icones.ts`). Se a marca ou o `--cor-fundo` mudar, atualize também o script ou `src/lib/identidade.ts`.
 - **Sem login:** o aparelho busca o manifesto e os ícones sem o cookie, então o `src/proxy.ts` deixa os dois passarem.
 
+## Imagem de produção
+
+O `Dockerfile` monta o app otimizado, pronto para rodar sem o código na máquina. O build é feito no PC, porque a VPS tem 1 vCPU:
+
+```bash
+docker build -t firekeeper:$(node -p 'require("./package.json").version') .
+```
+
+- **Ao subir:** aplica as migrações pendentes (`scripts/migrar.ts`) e só então liga o servidor, na porta 3000. Se uma migração falhar, o servidor não sobe.
+- **Configuração:** vem das variáveis de ambiente, as mesmas do `compose.yml`. Só a `DATABASE_URL` é obrigatória. O `.env` e os dados nunca entram na imagem.
+- **Comandos dentro dela:** `docker exec -it <container> npm run conta criar <e-mail>`, `npm run conta senha <e-mail>` e `npm run email <e-mail>`.
+- **Saúde:** o `docker ps` mostra `unhealthy` se o app parar de responder ou perder o banco.
+- **Usuário:** roda sem root, com o usuário `node`.
+- **Login só com HTTPS**, menos no `localhost`: em produção, o cookie da sessão é `Secure`.
+
 ## Contas e sessões
 
 - **Senha:** de 12 a 256 caracteres, guardada só como hash (scrypt).
@@ -276,7 +291,7 @@ Firekeeper é a guardiã da fogueira em Dark Souls: manter o fogo aceso é mante
 - `src/db/`: conexão e tabelas (Drizzle). As migrações ficam em `drizzle/`.
 - `src/lib/`: contas, sessões, login, rotinas, compromissos, blocos, agenda e conflitos. Os testes ficam em `__tests__/`.
 - `public/icones/`: os ícones do app instalado.
-- `scripts/`: os comandos de contas (`conta.ts`), de teste do e-mail (`email.ts`) e dos ícones (`icones.ts`).
+- `scripts/`: os comandos de contas (`conta.ts`), de teste do e-mail (`email.ts`) e dos ícones (`icones.ts`), e o que aplica as migrações em produção (`migrar.ts`).
 - `testes/`: preparação do banco de teste.
 - `data/`: dados do PostgreSQL. Não vai para o Git.
 - `video/`: apresentação do conceito. `apresentacao.html` é a fonte e `exportar.py` gera o MP4 (precisa de `playwright`, `numpy` e `ffmpeg`). As telas do vídeo são ilustrativas, não o protótipo.

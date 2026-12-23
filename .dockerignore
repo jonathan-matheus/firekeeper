@@ -1,0 +1,21 @@
+# Fica fora da imagem de produção (Dockerfile). O .env e os dados nunca entram:
+# vêm do servidor onde ela roda.
+.git
+.github
+.husky
+.claude
+.next
+node_modules
+cache
+data
+backups
+telas
+testes
+vitest.config.ts
+**/__tests__
+coverage
+.env
+.env.*
+*.md
+*.tsbuildinfo
+compose.yml
