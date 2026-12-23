@@ -42,8 +42,8 @@ export const PATCH = comUsuario(async (pedido, usuario, contexto: Contexto) => {
   }
 
   if (corpo.vale === "so_hoje") {
-    const { diasSemana, diasUnicaCoisa, lembrete, ...doBloco } = campos;
-    if (diasSemana || diasUnicaCoisa || lembrete !== undefined) {
+    const { diasSemana, diasUnicaCoisa, lembrete, objetivoId, ...doBloco } = campos;
+    if (diasSemana || diasUnicaCoisa || lembrete !== undefined || objetivoId !== undefined) {
       return pedidoInvalido("Só hoje, dá para mudar o título, a descrição e os horários.");
     }
     const resultado = await ajustarHoje(db, usuario.id, id, doBloco);

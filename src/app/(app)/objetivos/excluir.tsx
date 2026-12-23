@@ -23,7 +23,8 @@ export function ExcluirObjetivo({ objetivo, aoFechar, aoExcluir }: Props) {
   return (
     <Folha titulo="Excluir objetivo?" apoio={objetivo.titulo} aoFechar={aoFechar}>
       <p className="texto-rotulo-normal text-texto-apoio">
-        Os passos e o que já foi feito saem junto. Não dá para desfazer.
+        Os passos e o que já foi feito saem junto. As rotinas ligadas a ele continuam. Não dá para
+        desfazer.
       </p>
       <div className="mt-(--espaco-20) flex flex-col gap-(--espaco-12)">
         <Botao tamanho="grande" disabled={excluindo} onClick={excluir}>

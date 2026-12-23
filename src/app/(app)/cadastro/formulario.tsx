@@ -39,6 +39,7 @@ import { pedir, type Resposta } from "@/lib/pedir";
 import type { ConflitoUnica, Rotina } from "@/lib/rotinas";
 import { ANTECEDENCIA_MIN } from "@/lib/textos-lembrete";
 
+import { CampoObjetivo } from "./campo-objetivo";
 import { desfazerCompromisso, desfazerRotina } from "./desfazer";
 import { ExcluirFolha, TrocarFolha } from "./folhas";
 
@@ -407,6 +408,13 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
                 </>
               )}
               {descricao}
+              {mostraDias && (
+                <CampoObjetivo
+                  id={`${id}-objetivo`}
+                  valor={valores.objetivoId}
+                  aoMudar={(objetivoId) => mudar({ objetivoId })}
+                />
+              )}
               {soHoje ? (
                 <p className="texto-legenda-normal text-texto-apoio">
                   Nos outros dias, a rotina continua igual.

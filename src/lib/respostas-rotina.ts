@@ -11,6 +11,7 @@ export function respostaDaRecusa(
           | "nao_encontrada"
           | "sem_duracao"
           | "unica_fora_dos_dias"
+          | "objetivo_desconhecido"
           | "sem_bloco_hoje"
           | "bloco_terminado";
       }
@@ -23,6 +24,8 @@ export function respostaDaRecusa(
       return pedidoInvalido("O término precisa ser diferente do início.");
     case "unica_fora_dos_dias":
       return pedidoInvalido("A Única Coisa só pode ser marcada nos dias da rotina.");
+    case "objetivo_desconhecido":
+      return pedidoInvalido("Este objetivo não existe mais. Atualize a página.");
     case "sem_bloco_hoje":
       return erroDaApi(409, "sem_bloco_hoje", "Esta rotina não tem um bloco hoje.");
     case "bloco_terminado":

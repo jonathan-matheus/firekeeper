@@ -2,9 +2,10 @@ import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DELETE, GET as VER, PATCH } from "@/app/api/rotinas/[id]/route";
+import { POST as CADASTRAR_OBJETIVO } from "@/app/api/objetivos/route";
 import { GET, POST } from "@/app/api/rotinas/route";
 import { db } from "@/db";
-import { usuarios } from "@/db/schema";
+import { objetivos, usuarios } from "@/db/schema";
 import { COOKIE_SESSAO } from "@/lib/cookie-sessao";
 import { criarSessao } from "@/lib/sessoes";
 
@@ -69,6 +70,7 @@ it("cria, lista, mostra, edita e exclui", async () => {
     inicio: "00:01",
     termino: "00:00",
     lembrete: true,
+    objetivoId: null,
   });
   expect(await listar(ana)).toEqual([rotina]);
   expect(await (await VER(pedido("GET", ana), com(rotina.id))).json()).toEqual({ rotina });
@@ -124,6 +126,8 @@ describe("recusa", () => {
   it.each([
     ["sem dizer quando vale", { titulo: "Ler" }],
     ["sem nenhuma mudança", { vale: "hoje_em_diante" }],
+    ["objetivo só hoje", { vale: "so_hoje", objetivoId: null }],
+    ["objetivo que não é um id", { vale: "hoje_em_diante", objetivoId: "x" }],
     ["dias da semana só hoje", { vale: "so_hoje", diasSemana: [1] }],
   ])("ao editar: %s", async (_nome, corpo) => {
     const rotina = await criada();
@@ -159,6 +163,38 @@ describe("cada um só acessa as suas", () => {
       await DELETE(pedido("DELETE"), com(id)),
     ];
     for (const resposta of respostas) await esperarErro(resposta, 401, "sem_sessao");
+  });
+});
+
+describe("o objetivo ligado", () => {
+  const objetivoDe = async (token: string): Promise<string> => {
+    const corpo = { titulo: "Viver bem", prazo: "2099-12", passos: [{ titulo: "Começar" }] };
+    const resposta = await CADASTRAR_OBJETIVO(pedido("POST", token, corpo));
+    return (await resposta.json()).objetivo.id;
+  };
+  const mudar = (id: string, objetivoId: string | null) =>
+    editar(id, { vale: "hoje_em_diante", objetivoId });
+
+  it("liga ao criar, desliga e liga de novo ao editar", async () => {
+    const objetivoId = await objetivoDe(ana);
+    const { id } = await criada({ objetivoId });
+    expect((await listar(ana))[0].objetivoId).toBe(objetivoId);
+    expect((await mudar(id, null)).status).toBe(200);
+    expect((await listar(ana))[0].objetivoId).toBeNull();
+    expect((await mudar(id, objetivoId)).status).toBe(200);
+    expect((await listar(ana))[0].objetivoId).toBe(objetivoId);
+  });
+  it("não aceita o objetivo de outra pessoa", async () => {
+    const objetivoId = await objetivoDe(bia);
+    await esperarErro(await criar({ ...NOVA, objetivoId }), 400, "pedido_invalido");
+    const { id } = await criada();
+    await esperarErro(await mudar(id, objetivoId), 400, "pedido_invalido");
+    expect((await listar(ana)).map((r: { objetivoId: string | null }) => r.objetivoId)).toEqual([null]);
+  });
+  it("excluir o objetivo mantém a rotina", async () => {
+    const { id } = await criada({ objetivoId: await objetivoDe(ana) });
+    await db.delete(objetivos);
+    expect(await listar(ana)).toEqual([expect.objectContaining({ id, objetivoId: null })]);
   });
 });
 

@@ -119,7 +119,7 @@ docker compose exec app npm run db:migrate    # aplica no banco
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
-**Campos da rotina:** `titulo`, `descricao`, `diasSemana` e `diasUnicaCoisa` (de 0, domingo, a 6, sábado), `inicio` e `termino` (`"07:30"`) e `lembrete`. Para criar, são obrigatórios o título, os dias e os horários. Na edição, vão só os que mudam.
+**Campos da rotina:** `titulo`, `descricao`, `diasSemana` e `diasUnicaCoisa` (de 0, domingo, a 6, sábado), `inicio` e `termino` (`"07:30"`), `lembrete` e `objetivoId` (o objetivo maior, ou `null`). Para criar, são obrigatórios o título, os dias e os horários. Na edição, vão só os que mudam.
 
 - **"De hoje em diante"** devolve `{ rotina }`. O que já terminou não muda.
 - **"Só hoje"** aceita título, descrição e horários, e devolve `{ bloco }`. Responde 409 `sem_bloco_hoje` se a rotina não cair hoje, ou `bloco_terminado` se o bloco de hoje já tiver acabado.
@@ -184,7 +184,7 @@ Fica em `src/app/(app)/hoje/`, e as contas, em `src/lib/linha-do-tempo.ts`, com 
 - **"Entrar":** aparece no bloco e no cartão quando há uma videochamada, e abre em outra aba.
 - **Resultados:** o bloco encerrado sai do cartão e mostra o resultado na lista e na linha do tempo. O remarcado e o cancelado ficam apagados, como o dispensado.
 - **"Funcionou?":** a ação combinada há 7 dias, com "Sim, manter" e "Não, rever". Aparece uma por vez, da mais antiga para a mais nova: no PC, ao lado do dia; no celular, depois da lista.
-- **Ainda não entrou:** "Para onde isso leva".
+- **"Para onde isso leva":** só no PC, quando a rotina do cartão está ligada ao objetivo. Vai do bloco ao passo atual e ao objetivo.
 
 ## Tela Semana
 
@@ -209,7 +209,7 @@ Fica em `src/app/(app)/detalhe/` e abre pelo endereço, `?bloco=<id>`. Usa os bl
 - **Sem `https://`:** no meio do texto, só conta com `www.` ou com uma barra depois do domínio (`exemplo.com/aula`), para não confundir com o fim de uma frase.
 - **Videochamada:** Google Meet, Zoom, Microsoft Teams, Jitsi Meet e Webex. Vale a do campo "Link ou local" ou, sem ela, a primeira da descrição.
 - **Resultado:** mostra o motivo e a ação combinada. O botão é "Encerrar bloco" durante o horário, "Marcar resultado" fora dele e "Mudar resultado" depois.
-- **Ainda não entrou:** o objetivo da semana.
+- **Ainda não entrou:** o objetivo da rotina.
 
 ## Tela de encerrar
 
@@ -241,7 +241,7 @@ Fica em `src/app/(app)/cadastro/` e abre por cima de qualquer tela, pelo endere�
 - **"Só hoje"** mostra os dados do bloco de hoje, sem perder o que já foi digitado.
 - **"Desfazer"**, depois de criar, exclui o bloco novo e devolve A Única Coisa a quem a perdeu na troca.
 - **Com quem:** os nomes são separados por vírgula ou por "e".
-- **Objetivo:** está no desenho, mas o campo ainda não entrou.
+- **Objetivo:** liga a rotina ao objetivo maior, e só aparece para quem tem um. Se ele for excluído, a rotina continua, sem a ligação.
 
 As contas e os textos ficam em `src/lib/cadastro.ts` e `src/lib/horario.ts`, com testes. As telas chamam a API com `pedir()` (`src/lib/pedir.ts`).
 

@@ -3,6 +3,7 @@
 
 import type { NextRequest } from "next/server";
 
+import { uuid } from "@/lib/campos";
 import { db } from "@/db";
 
 import { erroDaApi } from "./api-erro";
@@ -34,7 +35,7 @@ export async function lerJson(pedido: NextRequest): Promise<Record<string, unkno
  */
 export async function idDaRota({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ? id : null;
+  return uuid(id) ?? null;
 }
 
 /**

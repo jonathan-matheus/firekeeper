@@ -3,6 +3,9 @@
 import { Cabecalho } from "@/components/cabecalho";
 import { escreverDia } from "@/lib/horario";
 import { acharDestaque } from "@/lib/linha-do-tempo";
+import type { Objetivo } from "@/lib/objetivos";
+import type { Rotina } from "@/lib/rotinas";
+import { acharCaminho } from "@/lib/textos-objetivo";
 import type { AcaoCombinada } from "@/lib/textos-resultado";
 
 import { BotaoNovo } from "../cadastro/botao-novo";
@@ -11,6 +14,7 @@ import { Encerrar } from "../encerrar/encerrar";
 import { useAgora } from "../use-agora";
 import type { BlocoDoDia } from "./bloco";
 import { BlocoEmDestaque } from "./bloco-em-destaque";
+import { Caminho } from "./caminho";
 import { Funcionou } from "./funcionou";
 import { LinhaDoTempo } from "./linha-do-tempo";
 import { ListaDoDia } from "./lista-do-dia";
@@ -22,13 +26,17 @@ type Props = {
   blocos: BlocoDoDia[];
   /** As que esperam o "Funcionou?", da mais antiga para a mais nova. */
   acoes: AcaoCombinada[];
+  /** Para mostrar aonde o bloco em destaque leva. */
+  rotinas: Pick<Rotina, "id" | "objetivoId">[];
+  objetivo: Objetivo | null;
   /** A primeira hora mostrada, igual no servidor e no navegador. */
   carregadaEm: Date;
 };
 
-export function TelaHoje({ dia, blocos, acoes, carregadaEm }: Props) {
+export function TelaHoje({ dia, blocos, acoes, rotinas, objetivo, carregadaEm }: Props) {
   const agora = useAgora({ hoje: dia, carregadaEm, cadaMs: 1000 });
   const destaque = acharDestaque(blocos, agora);
+  const caminho = acharCaminho(destaque?.bloco, rotinas, objetivo);
   // No celular, o bloco do cartão não se repete na lista.
   const daLista = blocos.filter((b) => b.id !== destaque?.bloco.id);
   // Uma por vez, para a pergunta não virar uma lista de cobranças.
@@ -45,8 +53,9 @@ export function TelaHoje({ dia, blocos, acoes, carregadaEm }: Props) {
     >
       <Cabecalho titulo="Hoje" apoio={escreverDia(dia)} acoes={<BotaoNovo />} />
       {destaque && (
-        <div className="xl:col-start-2 xl:row-start-2">
+        <div className="flex flex-col gap-(--espaco-20) xl:col-start-2 xl:row-start-2">
           <BlocoEmDestaque {...destaque} agora={agora} />
+          {caminho && <Caminho caminho={caminho} className="max-lg:hidden" />}
         </div>
       )}
       <div className="xl:col-start-1 xl:row-span-2 xl:row-start-2">

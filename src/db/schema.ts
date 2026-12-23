@@ -88,6 +88,8 @@ export const rotinas = pgTable(
     inicio: time("inicio", { precision: 0 }).notNull(),
     termino: time("termino", { precision: 0 }).notNull(),
     lembrete: boolean("lembrete").notNull().default(true),
+    // Para onde ela leva, se a pessoa quiser. Sem o objetivo, a rotina continua.
+    objetivoId: uuid("objetivo_id").references(() => objetivos.id, { onDelete: "set null" }),
     // Desde quando estes dados valem. O que terminou antes não gera bloco: é o
     // que impede uma rotina nova, ou recém-editada, de inventar um passado.
     valeDesde: momento("vale_desde").notNull().defaultNow(),
