@@ -19,6 +19,7 @@ import {
   time,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -220,6 +221,58 @@ export const blocos = pgTable(
     check(
       "blocos_avaliacao_valida",
       sql`${t.avaliacao} is null or (${t.avaliacao} in ('manter', 'rever') and ${t.acao} is not null)`,
+    ),
+  ],
+);
+
+// O objetivo maior. Só um por pessoa fica ativo: os outros são o histórico.
+export const objetivos = pgTable(
+  "objetivos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    titulo: text("titulo").notNull(),
+    // O prazo é um mês: fica guardado o primeiro dia dele.
+    prazo: date("prazo").notNull(),
+    encerradoEm: momento("encerrado_em"),
+    criadoEm: momento("criado_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("objetivos_usuario_idx").on(t.usuarioId),
+    uniqueIndex("objetivos_um_ativo").on(t.usuarioId).where(sql`${t.encerradoEm} is null`),
+    check("objetivos_prazo_mes", sql`extract(day from ${t.prazo}) = 1`),
+  ],
+);
+
+// Os passos até o objetivo, em fila. O atual é o primeiro que não terminou.
+export const passos = pgTable(
+  "passos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    objetivoId: uuid("objetivo_id")
+      .notNull()
+      .references(() => objetivos.id, { onDelete: "cascade" }),
+    ordem: smallint("ordem").notNull(),
+    titulo: text("titulo").notNull(),
+    // "Enviar 3 propostas" são 3. O que se faz de uma vez é 1.
+    quantidade: smallint("quantidade").notNull().default(1),
+    feitos: smallint("feitos").notNull().default(0),
+    concluidoEm: momento("concluido_em"),
+    criadoEm: momento("criado_em").notNull().defaultNow(),
+  },
+  (t) => [
+    index("passos_objetivo_idx").on(t.objetivoId, t.ordem),
+    index("passos_usuario_idx").on(t.usuarioId),
+    check("passos_feitos_validos", sql`${t.feitos} between 0 and ${t.quantidade}`),
+    check("passos_quantidade_valida", sql`${t.quantidade} > 0`),
+    check(
+      "passos_concluido_completo",
+      sql`(${t.concluidoEm} is not null) = (${t.feitos} = ${t.quantidade})`,
     ),
   ],
 );

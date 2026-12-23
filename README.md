@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos e dos resultados, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados e dos objetivos, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar e a tela Semana. As telas de Objetivos e de Revisão ainda estão vazias.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -111,6 +111,10 @@ docker compose exec app npm run db:migrate    # aplica no banco
 | `PUT /api/blocos/<id>/resultado` | Registra ou troca o resultado do bloco. 200, 400, 404 ou 409 |
 | `PUT /api/blocos/<id>/avaliacao` | Responde se a ação preventiva funcionou. 200, 400, 404 ou 409 |
 | `GET /api/acoes` | As ações que esperam essa resposta. 200 |
+| `GET /api/objetivos` | O objetivo maior e os anteriores. 200 |
+| `POST /api/objetivos` | Define o objetivo maior, e o atual vai para o histórico. 201 ou 400 |
+| `PATCH /api/objetivos/<id>` | Edita o objetivo ativo. 200, 400, 404 ou 409 |
+| `PUT /api/passos/<id>/progresso` | Registra quanto do passo já foi feito. 200, 400, 404 ou 409 |
 
 As rotas com dados respondem 401 sem sessão. O que é de outro usuário responde 404, como se não existisse.
 
@@ -148,6 +152,15 @@ As rotas com dados respondem 401 sem sessão. O que é de outro usuário respond
 - **Quando:** qualquer bloco até o fim de hoje, mesmo antes do horário. De amanhã em diante, só `remarcado` e `cancelado`; os outros respondem 409 `bloco_futuro`. Um bloco dispensado responde 409 `bloco_dispensado`.
 - **Remarcar:** primeiro o resultado `remarcado`, e depois o `PATCH` do compromisso com a nova data. O bloco antigo fica no histórico, e nasce outro.
 - **"Funcionou?":** a resposta traz `perguntarEm`, 7 dias depois do registro. A partir desse dia, a ação aparece em `/api/acoes`, até receber `{ "avaliacao": "manter" }` ou `"rever"`. Antes dele, a resposta é 409 `cedo_demais`. Trocar a ação recomeça os 7 dias; corrigir só o motivo, não.
+
+**Objetivos:** `{ "titulo": "Viver da minha empresa", "prazo": "2029-12", "passos": [{ "titulo": "Enviar 3 propostas" }] }`. Para definir, os três são obrigatórios, com até 50 passos. As regras ficam em `src/lib/objetivos.ts`.
+
+- **`GET`** devolve `{ atual, anteriores }`. O `atual` é `null` se não houver nenhum, e o que está no histórico não muda mais (409 `objetivo_encerrado`).
+- **Passo:** `{ id, titulo, quantidade, feitos, situacao }`. A `situacao` é `concluido`, `atual` ou `fechado`: o atual é sempre o primeiro que não terminou, e por isso o próximo abre sozinho.
+- **Quantidade:** sem o campo `quantidade`, ela vem do número logo depois do verbo: "Enviar 3 propostas" são 3. Sem número ali, é 1. "Faturar 10 mil reais" também é 1.
+- **Progresso:** `{ "feitos": 2 }` é o total, e não quanto somar, para um pedido repetido não contar duas vezes. A resposta é `{ objetivo, abriu }`, em que `abriu` é o próximo passo, só quando este se completa. Um passo ainda fechado responde 409 `passo_fechado`. Dá para diminuir, até o passo seguinte começar; depois, a resposta é 409 `passo_concluido`.
+- **Editar os passos:** envie a lista inteira, na nova ordem, com o `id` dos que já existem. O que faltar é excluído. Os concluídos ficam no começo, e só o texto deles muda (409 `passo_concluido`). A quantidade precisa ser maior que o já feito (409 `quantidade_ja_feita`).
+- **Prazo:** é um mês, e não pode ser um que já passou. Se venceu depois, o resto ainda pode ser editado.
 
 ## Rotinas, compromissos e blocos
 
