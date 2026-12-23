@@ -181,12 +181,15 @@ type PropsSelecao = Omit<ComponentProps<"select">, "id" | "children"> & {
   rotulo: string;
   /** O texto enquanto nada foi escolhido. */
   vazio: string;
-  grupos: { nome: string; opcoes: { valor: string; texto: string }[] }[];
+  /** Dá para voltar ao vazio. */
+  opcional?: boolean;
+  /** Sem o nome, as opções aparecem soltas. */
+  grupos: { nome?: string; opcoes: { valor: string; texto: string }[] }[];
   erro?: string | null;
 };
 
 /** Escolha numa lista longa: quem a mostra é o próprio aparelho. */
-export function CampoSelecao({ id, rotulo, vazio, grupos, erro, ...resto }: PropsSelecao) {
+export function CampoSelecao({ id, rotulo, vazio, opcional, grupos, erro, ...resto }: PropsSelecao) {
   return (
     <div className="flex flex-col gap-(--espaco-4)">
       <Rotulo para={id}>{rotulo}</Rotulo>
@@ -198,18 +201,23 @@ export function CampoSelecao({ id, rotulo, vazio, grupos, erro, ...resto }: Prop
           className={`${CAIXA} cursor-pointer appearance-none truncate pr-(--espaco-32) ${erro ? "border-destaque" : "border-borda"}`}
           {...resto}
         >
-          <option value="" disabled>
+          <option value="" disabled={!opcional}>
             {vazio}
           </option>
-          {grupos.map((grupo) => (
-            <optgroup key={grupo.nome} label={grupo.nome}>
-              {grupo.opcoes.map((opcao) => (
-                <option key={opcao.valor} value={opcao.valor}>
-                  {opcao.texto}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          {grupos.map(({ nome, opcoes }, i) => {
+            const lista = opcoes.map((opcao) => (
+              <option key={opcao.valor} value={opcao.valor}>
+                {opcao.texto}
+              </option>
+            ));
+            return nome ? (
+              <optgroup key={i} label={nome}>
+                {lista}
+              </optgroup>
+            ) : (
+              lista
+            );
+          })}
         </select>
         <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-texto-apoio">
           <Icone nome="direita" />

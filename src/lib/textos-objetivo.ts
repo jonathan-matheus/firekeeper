@@ -2,6 +2,8 @@
 // para o navegador.
 
 import { asHoras, escreverHora, NOMES_DOS_DIAS, maiuscula, noFuso } from "@/lib/horario";
+import type { Objetivo } from "@/lib/objetivos";
+import type { Rotina } from "@/lib/rotinas";
 
 const MESES = [
   "janeiro",
@@ -66,5 +68,26 @@ export function escreverFoco(bloco: Pick<ParaFoco, "dia" | "inicio" | "termino">
     pergunta: `O que, se eu fizer ${eHoje ? "hoje" : "amanhã"}, deixa todo o resto mais fácil?`,
     // "9h às 11h", e "à 1h" quando passa da meia-noite.
     reservado: `Reservado: ${eHoje ? "hoje" : semana}, ${escreverHora(inicio)} ${asHoras(termino)}`,
+  };
+}
+
+/**
+ * O caminho de um bloco até o objetivo, ou null se a rotina dele não leva a
+ * nenhum. Um compromisso nunca leva.
+ */
+export function acharCaminho(
+  bloco: { titulo: string; rotinaId: string | null } | undefined,
+  rotinas: Pick<Rotina, "id" | "objetivoId">[],
+  objetivo: Objetivo | null,
+) {
+  const rotina = bloco?.rotinaId && rotinas.find((r) => r.id === bloco.rotinaId);
+  if (!bloco || !rotina || !objetivo || rotina.objetivoId !== objetivo.id) return null;
+  const atual = objetivo.passos.find((p) => p.situacao === "atual");
+  return {
+    hoje: bloco.titulo,
+    passo: atual
+      ? `${atual.titulo} · ${atual.feitos} de ${atual.quantidade}`
+      : "Todos os passos concluídos",
+    objetivo: objetivo.titulo,
   };
 }

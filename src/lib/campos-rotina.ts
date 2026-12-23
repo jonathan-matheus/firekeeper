@@ -1,6 +1,6 @@
 // Confere os campos de uma rotina que chegam de fora.
 
-import { COMUNS, lerCampos, type Leitores } from "@/lib/campos";
+import { COMUNS, lerCampos, uuid, type Leitores } from "@/lib/campos";
 
 export type CamposRotina = {
   titulo: string;
@@ -10,6 +10,8 @@ export type CamposRotina = {
   inicio: string;
   termino: string;
   lembrete: boolean;
+  /** O objetivo maior, se ela levar até ele. */
+  objetivoId: string | null;
 };
 
 const dias = (valor: unknown) =>
@@ -24,6 +26,7 @@ const LEITORES: Leitores<CamposRotina> = {
     "Escolha pelo menos um dia da semana, de 0 (domingo) a 6 (sábado).",
   ],
   diasUnicaCoisa: [dias, "Os dias de A Única Coisa vão de 0 (domingo) a 6 (sábado)."],
+  objetivoId: [(v) => (v === null ? null : uuid(v)), "Envie o id do objetivo, ou null para tirar."],
 };
 
 export const lerCamposRotina = (corpo: Record<string, unknown>) => lerCampos(LEITORES, corpo);

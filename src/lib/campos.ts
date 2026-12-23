@@ -10,6 +10,12 @@ export const texto = (valor: unknown, maximo: number) =>
 export const hora = (valor: unknown) =>
   typeof valor === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(valor) ? valor : undefined;
 
+/** O id de uma linha do banco. Outro formato faria a consulta falhar. */
+export const uuid = (valor: unknown) =>
+  typeof valor === "string" && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(valor)
+    ? valor
+    : undefined;
+
 /** Um dia que existe, como "2026-12-22", de 2000 a 2099. */
 export function dia(valor: unknown) {
   if (typeof valor !== "string" || !/^20\d\d-\d\d-\d\d$/.test(valor)) return undefined;

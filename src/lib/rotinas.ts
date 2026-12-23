@@ -10,7 +10,7 @@
 import { and, arrayOverlaps, asc, eq, ne, sql } from "drizzle-orm";
 
 import type { Banco } from "@/db";
-import { blocos, rotinas } from "@/db/schema";
+import { blocos, objetivos, rotinas } from "@/db/schema";
 import { COLUNAS_BLOCO, gerarBlocos, travarAgenda, type Transacao } from "@/lib/blocos";
 import type { CamposRotina } from "@/lib/campos-rotina";
 import { FUSO, horaLocal, instante, periodoLocal } from "@/lib/fuso";
@@ -35,6 +35,7 @@ type Recusa =
   | { situacao: "nao_encontrada" }
   | { situacao: "sem_duracao" }
   | { situacao: "unica_fora_dos_dias" }
+  | { situacao: "objetivo_desconhecido" }
   | { situacao: "unica_ocupada"; conflitos: ConflitoUnica[] };
 
 const COLUNAS = {
@@ -47,6 +48,7 @@ const COLUNAS = {
   inicio: sql<string>`to_char(${rotinas.inicio}, 'HH24:MI')`,
   termino: sql<string>`to_char(${rotinas.termino}, 'HH24:MI')`,
   lembrete: rotinas.lembrete,
+  objetivoId: rotinas.objetivoId,
 };
 
 const daPessoa = (usuarioId: string, id: string) =>
@@ -80,6 +82,9 @@ export async function criarRotina(
 
   return db.transaction(async (tx) => {
     await travarAgenda(tx, usuarioId);
+    if (!(await objetivoExiste(tx, usuarioId, dados.objetivoId))) {
+      return { situacao: "objetivo_desconhecido" };
+    }
     const conflitos = await unicasNosDias(tx, usuarioId, dados.diasUnicaCoisa ?? []);
     if (conflitos.length && !trocarUnicaCoisa) return { situacao: "unica_ocupada", conflitos };
 
@@ -109,6 +114,9 @@ export async function editarRotina(
     await travarAgenda(tx, usuarioId);
     const atual = await verRotina(tx, usuarioId, id);
     if (!atual) return { situacao: "nao_encontrada" };
+    if (!(await objetivoExiste(tx, usuarioId, mudancas.objetivoId))) {
+      return { situacao: "objetivo_desconhecido" };
+    }
 
     const nova = { ...atual, ...mudancas };
     // Tirar um dia da rotina tira também A Única Coisa daquele dia.
@@ -207,6 +215,18 @@ function conferir(
     return { situacao: "unica_fora_dos_dias" };
   }
   return null;
+}
+
+/** Sem objetivo, não há o que conferir. */
+async function objetivoExiste(tx: Transacao, usuarioId: string, id?: string | null) {
+  if (!id) return true;
+  const achados = await tx
+    .select({ id: objetivos.id })
+    .from(objetivos)
+    .where(and(eq(objetivos.usuarioId, usuarioId), eq(objetivos.id, id)))
+    // Ele não pode ser excluído antes de a rotina ser gravada.
+    .for("key share");
+  return achados.length > 0;
 }
 
 async function unicasNosDias(

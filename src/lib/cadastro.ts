@@ -22,6 +22,7 @@ export type Valores = {
   inicio: string;
   termino: string;
   lembrete: boolean;
+  objetivoId: string | null;
   diasSemana: number[];
   /**
    * "alguns": depois de uma troca, a rotina é A Única Coisa só em parte dos dias.
@@ -44,6 +45,7 @@ export const valoresNovos = (hoje: string): Valores => ({
   inicio: "",
   termino: "",
   lembrete: true,
+  objetivoId: null,
   diasSemana: [],
   unica: "nao",
   dia: hoje,
@@ -57,6 +59,7 @@ export const valoresDaRotina = (r: CamposRotina): Partial<Valores> => ({
   inicio: escreverHora(r.inicio),
   termino: escreverHora(r.termino),
   lembrete: r.lembrete,
+  objetivoId: r.objetivoId,
   diasSemana: r.diasSemana,
   unica: !r.diasUnicaCoisa.length
     ? "nao"
@@ -150,6 +153,7 @@ export function camposDaRotina(
     diasSemana: v.diasSemana,
     diasUnicaCoisa: unica[v.unica],
     lembrete: v.lembrete,
+    objetivoId: v.objetivoId,
   };
 }
 

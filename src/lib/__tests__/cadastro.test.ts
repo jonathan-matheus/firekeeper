@@ -24,6 +24,7 @@ const ROTINA = {
   inicio: "13:00",
   termino: "14:00",
   lembrete: true,
+  objetivoId: null,
 };
 const COMPROMISSO = {
   titulo: "Reunião",
