@@ -87,6 +87,7 @@ Nenhuma alteração é feita direto na `main`. Toda mudança passa por uma branc
 5. O PR só vai para a `main` com tudo passando no PC e no GitHub, e com o aval do usuário.
 6. Depois do merge, apague a branch no GitHub e no PC: `git switch main && git pull && git push origin --delete <branch> && git branch -d <branch>`. Só apague branch já mesclada: se o `-d` recusar, veja o que falta na `main` em vez de forçar com `-D`.
 
+- **Versões:** MAJOR.MINOR.PATCH, com as regras no `README.md`. O PR que muda algo para quem usa acrescenta uma linha em "Não lançado", no `CHANGELOG.md`. O número só sobe no PR de lançamento, e a etiqueta e a publicação na VPS esperam o aval do usuário.
 - Um PR trata de um assunto só. Mudança sem relação vai em outra branch.
 - Não envie nada direto para a `main`, nem force o envio nela.
 

@@ -258,6 +258,35 @@ docker build -t firekeeper:$(node -p 'require("./package.json").version') .
 - **Usuário:** roda sem root, com o usuário `node`.
 - **Login só com HTTPS**, menos no `localhost`: em produção, o cookie da sessão é `Secure`.
 
+## Versões
+
+O Firekeeper segue o padrão **MAJOR.MINOR.PATCH** (versionamento semântico), como `0.1.0`. O que mudou em cada versão está no `CHANGELOG.md`.
+
+| Parte | Quando sobe | Exemplo |
+|---|---|---|
+| **MAJOR** | Muda algo que já existia de um jeito incompatível, ou exige uma ação de quem usa | Refazer o cadastro das rotinas |
+| **MINOR** | Novidade que não quebra nada | A tela Objetivos |
+| **PATCH** | Correção, sem novidade | Um espaço vazio na tela Hoje |
+
+- Quando uma parte sobe, as da direita voltam a zero: `0.1.3` vira `0.2.0`.
+- **Antes da 1.0.0**, o app ainda está em construção, e uma mudança incompatível sobe só o MINOR. A `1.0.0` sai quando todas as telas da versão 1 estiverem prontas.
+- **Durante o trabalho:** o PR que muda algo para quem usa acrescenta uma linha em "Não lançado", no `CHANGELOG.md`, em "Novidades" ou "Correções". Ele não mexe no número da versão.
+
+**Para lançar uma versão:**
+
+1. Numa branch `versao/X.Y.Z`, rode `docker compose exec app npm version X.Y.Z --no-git-tag-version`, que muda o `package.json` e o `package-lock.json`.
+2. No `CHANGELOG.md`, passe o que está em "Não lançado" para `## [X.Y.Z] - AAAA-MM-DD`.
+3. Abra o PR com o título `Versão X.Y.Z`. Depois do merge, marque o commit na `main` e envie só a etiqueta:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "Versão X.Y.Z" && git push origin vX.Y.Z
+   ```
+
+4. Publique na VPS, como em "Versão nova", abaixo.
+
+A imagem Docker leva o mesmo número. Para ver qual está no ar: `ssh bf_fedora_44 docker ps --filter name=firekeeper-app`.
+
 ## Produção na VPS
 
 O app fica em `/root/firekeeper/`, na VPS `bf_fedora_44`, no endereço https://firekeeper.getbonfire.com.br. Os arquivos estão em `deploy/vps/`. O merge de um PR não publica nada.
@@ -289,11 +318,13 @@ O app fica em `/root/firekeeper/`, na VPS `bf_fedora_44`, no endereço https://f
 
 ### Versão nova
 
-Suba a versão do `package.json` num PR. Depois do merge, monte e envie a imagem, como acima, e troque a versão, com um backup antes:
+Primeiro lance a versão, como em "Versões". Depois, na `main` e no commit da etiqueta, monte e envie a imagem, como acima, e troque a versão, com um backup antes:
 
 ```bash
 ssh bf_fedora_44 "cd /root/firekeeper && ./backup.sh && sed -i 's/^FIREKEEPER_VERSAO=.*/FIREKEEPER_VERSAO=$V/' .env && docker compose up -d app"
 ```
+
+Se algo em `deploy/vps/` mudou, copie também o arquivo antes.
 
 Para voltar atrás, ponha a versão anterior no `.env` e rode `docker compose up -d app`. Se a versão nova trouxe uma migração, restaure também o backup.
 
