@@ -15,7 +15,6 @@ import { useAvisos } from "../avisos";
 import { useEndereco } from "../use-endereco";
 import { FormularioObjetivo } from "./formulario";
 import { ListaDePassos } from "./lista-de-passos";
-import { PassoConcluido, type Conclusao } from "./passo-concluido";
 
 type Foco = { titulo: string; dia: string; inicio: Date; termino: Date };
 type Props = {
@@ -35,13 +34,12 @@ export function TelaObjetivos({ objetivo, foco, hoje }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [atualizando, atualizar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
-  const [conclusao, setConclusao] = useState<Conclusao | null>(null);
 
   const abrir = () => router.push(endereco({ objetivo: "" }), { scroll: false });
   const fechar = () => router.replace(endereco(), { scroll: false });
 
   const gravar = (passo: Passo, feitos: number) =>
-    pedir<{ abriu: Passo | null }>("PUT", `/api/passos/${passo.id}/progresso`, { feitos });
+    pedir("PUT", `/api/passos/${passo.id}/progresso`, { feitos });
 
   const avisarProgresso = (passo: Passo, feitos: number) =>
     avisar({
@@ -62,9 +60,6 @@ export function TelaObjetivos({ objetivo, foco, hoje }: Props) {
     } else if (feitos < passo.feitos) {
       // Desmarcou: o "Desfazer" de antes já não vale.
       avisar();
-    } else if (feitos === passo.quantidade) {
-      avisar();
-      setConclusao({ passo, abriu: resposta.dados.abriu });
     } else {
       avisarProgresso(passo, feitos);
     }
@@ -142,16 +137,6 @@ export function TelaObjetivos({ objetivo, foco, hoje }: Props) {
             avisar();
             fechar();
             router.refresh();
-          }}
-        />
-      )}
-      {conclusao && (
-        <PassoConcluido
-          {...conclusao}
-          aoFechar={() => {
-            setConclusao(null);
-            // Só agora: a folha cobriria o aviso.
-            avisarProgresso(conclusao.passo, conclusao.passo.quantidade);
           }}
         />
       )}
