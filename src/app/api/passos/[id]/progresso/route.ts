@@ -1,4 +1,4 @@
-// O andamento de um passo do objetivo ativo:
+// O andamento de um passo do objetivo:
 //   PUT  registra o total já feito, com { feitos: 2 }
 
 import { NextResponse } from "next/server";

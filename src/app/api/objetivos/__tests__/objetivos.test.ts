@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, expect, it } from "vitest";
 
-import { PATCH } from "@/app/api/objetivos/[id]/route";
+import { DELETE, PATCH } from "@/app/api/objetivos/[id]/route";
 import { GET, POST } from "@/app/api/objetivos/route";
 import { PUT } from "@/app/api/passos/[id]/progresso/route";
 import { db } from "@/db";
@@ -46,6 +46,7 @@ const definir = (corpo: unknown, token = ana) => POST(pedido("POST", token, corp
 const editar = (id: string, corpo: unknown, token = ana) =>
   PATCH(pedido("PATCH", token, corpo), com(id));
 const fazer = (id: string, corpo: unknown, token = ana) => PUT(pedido("PUT", token, corpo), com(id));
+const excluir = (id: string, token = ana) => DELETE(pedido("DELETE", token), com(id));
 const ver = async (token: string) => (await GET(pedido("GET", token))).json();
 const definido = async () => (await (await definir(NOVO)).json()).objetivo;
 
@@ -54,8 +55,8 @@ async function esperarErro(resposta: Response, status: number, codigo: string) {
   expect((await resposta.json()).erro).toMatchObject({ codigo, mensagem: expect.any(String) });
 }
 
-it("define, mostra, edita e registra o andamento", async () => {
-  expect(await ver(ana)).toEqual({ atual: null, anteriores: [] });
+it("cadastra, mostra, edita, registra o andamento e exclui", async () => {
+  expect(await ver(ana)).toEqual({ objetivo: null });
   const resposta = await definir(NOVO);
   expect(resposta.status).toBe(201);
   const { objetivo } = await resposta.json();
@@ -63,13 +64,12 @@ it("define, mostra, edita e registra o andamento", async () => {
     id: expect.any(String),
     titulo: "Viver da minha empresa",
     prazo: "2089-12",
-    encerradoEm: null,
     passos: [
       { id: expect.any(String), titulo: "Enviar 3 propostas", quantidade: 3, feitos: 0, situacao: "atual" },
       { id: expect.any(String), titulo: "Assinar o contrato", quantidade: 1, feitos: 0, situacao: "fechado" },
     ],
   });
-  expect(await ver(ana)).toEqual({ atual: objetivo, anteriores: [] });
+  expect(await ver(ana)).toEqual({ objetivo });
 
   const editado = await editar(objetivo.id, { titulo: " Viver bem " });
   expect((await editado.json()).objetivo.titulo).toBe("Viver bem");
@@ -80,23 +80,28 @@ it("define, mostra, edita e registra o andamento", async () => {
     objetivo: { passos: [{ situacao: "concluido" }, { situacao: "atual" }] },
     abriu: { titulo: "Assinar o contrato" },
   });
+
+  expect((await excluir(objetivo.id)).status).toBe(204);
+  expect(await ver(ana)).toEqual({ objetivo: null });
 });
 
 it("um usuário não vê nem altera os objetivos de outro", async () => {
   const objetivo = await definido();
-  expect(await ver(bia)).toEqual({ atual: null, anteriores: [] });
+  expect(await ver(bia)).toEqual({ objetivo: null });
   await esperarErro(await editar(objetivo.id, { titulo: "x" }, bia), 404, "nao_encontrado");
   await esperarErro(await fazer(objetivo.passos[0].id, { feitos: 1 }, bia), 404, "nao_encontrado");
-  // Definir o dela não encerra o da outra pessoa, nem aceita os passos dela.
+  await esperarErro(await excluir(objetivo.id, bia), 404, "nao_encontrado");
+  // Cadastrar o dela não aceita os passos da outra pessoa.
   await esperarErro(await definir({ ...NOVO, passos: objetivo.passos }, bia), 400, "pedido_invalido");
   expect((await definir(NOVO, bia)).status).toBe(201);
-  expect(await ver(ana)).toEqual({ atual: objetivo, anteriores: [] });
+  expect(await ver(ana)).toEqual({ objetivo });
 });
 
 it("sem sessão, responde 401", async () => {
   await esperarErro(await GET(pedido("GET")), 401, "sem_sessao");
   await esperarErro(await POST(pedido("POST", undefined, NOVO)), 401, "sem_sessao");
   await esperarErro(await PATCH(pedido("PATCH", undefined, {}), com("x")), 401, "sem_sessao");
+  await esperarErro(await DELETE(pedido("DELETE"), com("x")), 401, "sem_sessao");
   await esperarErro(await PUT(pedido("PUT", undefined, {}), com("x")), 401, "sem_sessao");
 });
 
@@ -112,7 +117,7 @@ it.each([
   { passos: Array(51).fill({ titulo: "Enviar" }) },
 ])("recusa %o", async (resto) => {
   await esperarErro(await definir({ ...NOVO, ...resto }), 400, "pedido_invalido");
-  expect((await ver(ana)).atual).toBeNull();
+  expect((await ver(ana)).objetivo).toBeNull();
 });
 
 it("explica o que não dá para mudar", async () => {
@@ -125,6 +130,5 @@ it("explica o que não dá para mudar", async () => {
   }
   await fazer(passos[0].id, { feitos: 3 });
   await esperarErro(await editar(id, { passos: [passos[1]] }), 409, "passo_concluido");
-  await definir(NOVO);
-  await esperarErro(await editar(id, { titulo: "x" }), 409, "objetivo_encerrado");
+  await esperarErro(await definir(NOVO), 409, "ja_existe");
 });
