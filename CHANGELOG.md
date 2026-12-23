@@ -4,6 +4,8 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-22
+
 ### Novidades
 - **Objetivos:** cadastre o objetivo maior, com prazo, e os passos até ele. Cada "+1" conta o que já foi feito, e o próximo passo abre quando o atual termina.
 - **Rotina ligada ao objetivo:** um campo opcional no cadastro. No PC, a tela Hoje mostra "Para onde isso leva": do bloco ao passo e ao objetivo.
