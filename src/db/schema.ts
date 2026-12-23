@@ -84,6 +84,9 @@ export const rotinas = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    // As rotinas que são a mesma coisa em horários diferentes têm o mesmo grupo,
+    // e por isso podem ser A Única Coisa no mesmo dia. Sozinha, tem um só dela.
+    unicaGrupo: uuid("unica_grupo").notNull().defaultRandom(),
     // Hora local do usuário. Término menor que o início é no dia seguinte.
     inicio: time("inicio", { precision: 0 }).notNull(),
     termino: time("termino", { precision: 0 }).notNull(),

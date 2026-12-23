@@ -2,7 +2,7 @@
 
 import { erroDaApi, pedidoInvalido } from "@/lib/api-erro";
 import { juntar, NOMES_DOS_DIAS } from "@/lib/horario";
-import type { ConflitoUnica } from "@/lib/rotinas";
+import type { UnicaOcupada } from "@/lib/rotinas";
 
 export function respostaDaRecusa(
   recusa:
@@ -15,7 +15,7 @@ export function respostaDaRecusa(
           | "sem_bloco_hoje"
           | "bloco_terminado";
       }
-    | { situacao: "unica_ocupada"; conflitos: ConflitoUnica[] },
+    | UnicaOcupada,
 ) {
   switch (recusa.situacao) {
     case "nao_encontrada":
@@ -31,13 +31,13 @@ export function respostaDaRecusa(
     case "bloco_terminado":
       return erroDaApi(409, "bloco_terminado", "O bloco de hoje já terminou e não muda mais.");
     case "unica_ocupada": {
-      const { conflitos } = recusa;
+      const { conflitos, podeJuntar } = recusa;
       const quais = conflitos.map((c) => `${c.titulo} (${juntar(c.dias.map((d) => NOMES_DOS_DIAS[d]))})`);
       return erroDaApi(
         409,
         "unica_coisa_ocupada",
         `Já existe A Única Coisa nesses dias: ${juntar(quais)}.`,
-        { conflitos },
+        { conflitos, podeJuntar },
       );
     }
   }

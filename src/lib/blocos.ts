@@ -119,25 +119,37 @@ export async function gerarBlocos(
     `);
 
     // O ajuste de um dia não mexe em A Única Coisa: ela sempre acompanha a rotina.
-    // Aqui ela sai do bloco ajustado, e a geração abaixo a devolve, se for o caso.
+    // Aqui ela sai do bloco ajustado, se a rotina não for mais a única nesse dia.
     await tx.execute(sql`
       update ${blocos} b set unica_coisa = false
       where b.usuario_id = ${usuarioId}
         and b.dia between ${de}::date and ${ate}::date
         and ${aberto}
         and b.ajustado and b.unica_coisa
+        and not exists (
+          select 1 from ${daRotina} o where o.id = b.rotina_id and o.dia = b.dia and o.unica_coisa
+        )
     `);
 
     // Se A Única Coisa do dia já terminou ou tem resultado, ela não muda mais: uma troca feita
-    // depois disso só vale a partir do próximo dia.
+    // depois disso só vale a partir do próximo dia. Não atrapalha as rotinas do mesmo grupo, nem
+    // o bloco que já era a única: ele continua, mesmo que a outra rotina tenha sido excluída.
     await tx.execute(sql`
       insert into ${blocos} as b
         (usuario_id, tipo, rotina_id, dia, inicio, termino, titulo, descricao, unica_coisa)
       select usuario_id, 'rotina', id, dia, inicio_em, termino_em, titulo, descricao,
-        unica_coisa and not exists (
-          select 1 from ${blocos} p
-          where p.usuario_id = o.usuario_id and p.dia = o.dia
-            and p.unica_coisa and (p.termino <= ${instante} or p.resultado is not null)
+        unica_coisa and (
+          exists (
+            select 1 from ${blocos} p
+            where p.rotina_id = o.id and p.dia = o.dia and p.unica_coisa
+          )
+          or not exists (
+            select 1 from ${blocos} p
+            left join ${rotinas} dela on dela.id = p.rotina_id
+            where p.usuario_id = o.usuario_id and p.dia = o.dia
+              and p.unica_coisa and (p.termino <= ${instante} or p.resultado is not null)
+              and dela.unica_grupo is distinct from o.unica_grupo
+          )
         )
       from ${daRotina} o
       on conflict (rotina_id, dia) do update set

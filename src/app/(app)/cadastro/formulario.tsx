@@ -36,7 +36,7 @@ import {
   noFuso,
 } from "@/lib/horario";
 import { pedir, type Resposta } from "@/lib/pedir";
-import type { ConflitoUnica, Rotina } from "@/lib/rotinas";
+import type { ConflitoUnica, Rotina, UnicaOcupada } from "@/lib/rotinas";
 import { ANTECEDENCIA_MIN } from "@/lib/textos-lembrete";
 
 import { CampoObjetivo } from "./campo-objetivo";
@@ -97,9 +97,9 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
   const [erros, setErros] = useState<Erros>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [troca, setTroca] = useState<{ rotina: CamposRotina; conflitos: ConflitoUnica[] } | null>(
-    null,
-  );
+  const [troca, setTroca] = useState<
+    ({ rotina: CamposRotina } & Pick<UnicaOcupada, "conflitos" | "podeJuntar">) | null
+  >(null);
   const [excluindo, setExcluindo] = useState(false);
 
   const rotinaEditada = edicao?.tipo === "rotina" ? edicao : null;
@@ -164,8 +164,14 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
     return resposta;
   }
 
-  async function salvarRotina(rotina: CamposRotina, trocada?: ConflitoUnica[]) {
-    const trocar = trocada ? { trocarUnicaCoisa: true } : {};
+  async function salvarRotina(
+    rotina: CamposRotina,
+    { trocada, juntar }: { trocada?: ConflitoUnica[]; juntar?: boolean } = {},
+  ) {
+    const saida = {
+      ...(trocada && { trocarUnicaCoisa: true }),
+      ...(juntar && { juntarUnicaCoisa: true }),
+    };
     let resposta;
     if (rotinaEditada) {
       const novos = mudancas(rotina, rotinaEditada.original);
@@ -173,20 +179,26 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
       resposta = await enviar(
         pedir<{ rotina: Rotina }>("PATCH", `/api/rotinas/${rotinaEditada.original.id}`, {
           ...novos,
-          ...trocar,
+          ...saida,
           vale: "hoje_em_diante",
         }),
       );
     } else {
       resposta = await enviar(
-        pedir<{ rotina: Rotina }>("POST", "/api/rotinas", { ...rotina, ...trocar }),
+        pedir<{ rotina: Rotina }>("POST", "/api/rotinas", { ...rotina, ...saida }),
       );
     }
 
     if (!resposta.ok) {
       const ocupada = resposta.erro.codigo === "unica_coisa_ocupada";
       setTroca(
-        ocupada ? { rotina, conflitos: resposta.erro.conflitos as ConflitoUnica[] } : null,
+        ocupada
+          ? {
+              rotina,
+              conflitos: resposta.erro.conflitos as ConflitoUnica[],
+              podeJuntar: resposta.erro.podeJuntar === true,
+            }
+          : null,
       );
       return;
     }
@@ -453,7 +465,8 @@ export function Formulario({ edicao, remarcar: jaRemarca = false, aoFechar, aoCo
           enviando={enviando}
           erro={erroGeral}
           aoFechar={() => setTroca(null)}
-          aoTrocar={() => salvarRotina(troca.rotina, troca.conflitos)}
+          aoTrocar={() => salvarRotina(troca.rotina, { trocada: troca.conflitos })}
+          aoJuntar={() => salvarRotina(troca.rotina, { juntar: true })}
           aoManter={(diasUnicaCoisa) => salvarRotina({ ...troca.rotina, diasUnicaCoisa })}
         />
       )}

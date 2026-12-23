@@ -159,6 +159,7 @@ describe("A Única Coisa", () => {
     const conflito = {
       situacao: "unica_ocupada",
       conflitos: [{ id: proposta.id, titulo: "Proposta", dias: [2, 4] }],
+      podeJuntar: true,
     };
     expect(await criarRotina(db, ana, nova)).toEqual(conflito);
     expect(await listarRotinas(db, ana)).toEqual([proposta]);
@@ -206,6 +207,102 @@ describe("A Única Coisa", () => {
     await criarRotina(db, ana, nova, { agora: MEIO_DIA, trocarUnicaCoisa: true });
     expect(await unicas()).toEqual([`${TERCA} Inglês`]);
     expect((await guardados()).at(-1)).toMatchObject({ inicio: local(TERCA, "18:00") });
+  });
+});
+
+describe("a mesma coisa em vários horários", () => {
+  const FDS = { diasSemana: [0, 6], diasUnicaCoisa: [0, 6] };
+  const tarde = { titulo: "Curso à tarde", ...FDS, inicio: "14:00", termino: "18:00" };
+  const cedo = { agora: local("2026-12-20", "00:00") };
+  const manha = () => criar({ titulo: "Curso cedo", ...FDS, inicio: "08:00", termino: "11:00" });
+  /** Cria a rotina como a mesma coisa que já ocupa os dias. */
+  async function juntar(dados: NovaRotina, agora = cedo.agora) {
+    const resultado = await criarRotina(db, ana, dados, { agora, juntarUnicaCoisa: true });
+    if (resultado.situacao !== "criada") throw new Error(resultado.situacao);
+    return resultado.rotina;
+  }
+  const unicasDoDia = async (dia: string) =>
+    (await guardados()).filter((b) => b.dia === dia && b.unicaCoisa).map((b) => b.titulo);
+
+  it("as duas são a única no mesmo dia, e editar não pergunta de novo", async () => {
+    const primeira = await manha();
+    const segunda = await juntar(tarde);
+    expect(await verRotina(db, ana, primeira.id)).toEqual(primeira);
+    await gerarBlocos(db, ana, { de: "2026-12-26", ...cedo });
+    expect(await unicasDoDia("2026-12-26")).toEqual(["Curso cedo", "Curso à tarde"]);
+
+    const editada = await editarRotina(db, ana, segunda.id, { ...FDS, termino: "17:00" }, cedo);
+    expect(editada.situacao).toBe("editada");
+  });
+
+  it("outra coisa continua em conflito com as duas, e a troca tira as duas", async () => {
+    const ids = [(await manha()).id, (await juntar(tarde)).id];
+    const outra = { titulo: "Ler", ...FDS, inicio: "20:00", termino: "21:00" };
+    const recusa = await criarRotina(db, ana, outra, cedo);
+    expect(recusa).toMatchObject({ situacao: "unica_ocupada", podeJuntar: true });
+    expect("conflitos" in recusa && recusa.conflitos.map((c) => c.id)).toEqual(ids);
+
+    await criar(outra, ana, true);
+    for (const id of ids) {
+      expect(await verRotina(db, ana, id)).toMatchObject({ diasUnicaCoisa: [] });
+    }
+    // O "Desfazer" devolve os dias a uma de cada vez: elas continuam ligadas.
+    await excluirRotina(db, ana, (await listarRotinas(db, ana)).at(-1)!.id, cedo);
+    for (const id of ids) {
+      const devolvida = await editarRotina(db, ana, id, { diasUnicaCoisa: [0, 6] }, cedo);
+      expect(devolvida.situacao).toBe("editada");
+    }
+  });
+
+  it("não junta quando os dias são de duas coisas diferentes", async () => {
+    await criar({ titulo: "Ler", diasUnicaCoisa: [1] });
+    await criar({ titulo: "Correr", diasUnicaCoisa: [2] });
+    const nova = { ...tarde, diasSemana: [1, 2], diasUnicaCoisa: [1, 2] };
+    expect(await criarRotina(db, ana, nova, { ...cedo, juntarUnicaCoisa: true })).toMatchObject({
+      situacao: "unica_ocupada",
+      podeJuntar: false,
+    });
+  });
+
+  it("juntar na edição leva também as que já eram a mesma coisa", async () => {
+    await manha();
+    const segunda = await juntar(tarde);
+    const ler = await criar({ titulo: "Ler", diasUnicaCoisa: [1] });
+    const dias = { diasSemana: [0, 1, 6], diasUnicaCoisa: [0, 1, 6] };
+    const juntou = await editarRotina(db, ana, segunda.id, dias, { ...cedo, juntarUnicaCoisa: true });
+    expect(juntou.situacao).toBe("editada");
+    const todas = await editarRotina(db, ana, ler.id, { diasUnicaCoisa: TODOS }, cedo);
+    expect(todas.situacao).toBe("editada");
+  });
+
+  it("desligar desfaz a ligação", async () => {
+    await manha();
+    const { id } = await juntar(tarde);
+    await editarRotina(db, ana, id, { diasUnicaCoisa: [] }, cedo);
+    expect(await editarRotina(db, ana, id, { diasUnicaCoisa: [6] }, cedo)).toMatchObject({
+      situacao: "unica_ocupada",
+    });
+  });
+
+  it("com a da manhã terminada, a da tarde já vale hoje, e continua se a outra sair", async () => {
+    const hoje = { diasSemana: [2], diasUnicaCoisa: [2] };
+    const primeira = await criar({ titulo: "Curso cedo", ...hoje });
+    await gerarBlocos(db, ana, { de: TERCA, agora: MEIO_DIA });
+    const segunda = await juntar({ ...tarde, ...hoje }, MEIO_DIA);
+    await gerarBlocos(db, ana, { de: TERCA, agora: MEIO_DIA });
+    expect(await unicasDoDia(TERCA)).toEqual(["Curso cedo", "Curso à tarde"]);
+
+    await ajustarHoje(db, ana, segunda.id, { inicio: "15:00" }, { agora: MEIO_DIA });
+    await excluirRotina(db, ana, primeira.id, { agora: MEIO_DIA });
+    expect(await unicasDoDia(TERCA)).toEqual(["Curso cedo", "Curso à tarde"]);
+  });
+
+  it("não junta com a rotina de outro usuário", async () => {
+    const daBia = await criar({ diasUnicaCoisa: TODOS }, bia);
+    await juntar(tarde);
+    expect(await verRotina(db, bia, daBia.id)).toEqual(daBia);
+    const grupos = await db.select({ grupo: rotinas.unicaGrupo }).from(rotinas);
+    expect(new Set(grupos.map((g) => g.grupo)).size).toBe(2);
   });
 });
 

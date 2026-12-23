@@ -1,0 +1,1 @@
+ALTER TABLE "rotinas" ADD COLUMN "unica_grupo" uuid DEFAULT gen_random_uuid() NOT NULL;

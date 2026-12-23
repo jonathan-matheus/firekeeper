@@ -4,6 +4,9 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+### Novidades
+- **A Única Coisa em vários horários:** ao marcar outra rotina no mesmo dia, escolha "É a mesma coisa", e as duas valem juntas. Na Revisão, o dia só conta como cumprido com todos os blocos dela feitos.
+
 ## [1.0.0] - 2026-12-22
 
 A primeira versão completa: todas as telas planejadas estão no app.

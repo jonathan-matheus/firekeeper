@@ -30,7 +30,10 @@ export const POST = comUsuario(async (pedido, usuario) => {
     db,
     usuario.id,
     { ...lido.campos, titulo, diasSemana, inicio, termino },
-    { trocarUnicaCoisa: corpo.trocarUnicaCoisa === true },
+    {
+      trocarUnicaCoisa: corpo.trocarUnicaCoisa === true,
+      juntarUnicaCoisa: corpo.juntarUnicaCoisa === true,
+    },
   );
   if (resultado.situacao !== "criada") return respostaDaRecusa(resultado);
   return NextResponse.json({ rotina: resultado.rotina }, { status: 201 });
