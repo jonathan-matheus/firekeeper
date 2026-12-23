@@ -14,6 +14,8 @@ import { liberaHorario, type Motivo, type Resultado } from "@/lib/campos-resulta
 import { FUSO, instante } from "@/lib/fuso";
 import { noFuso, somarDias } from "@/lib/horario";
 
+export type Revisao = Extract<Awaited<ReturnType<typeof verRevisao>>, { situacao: "ok" }>["revisao"];
+
 type Pedido = {
   /** Um dia da semana pedida. Sem ele, vale a semana passada. */
   dia?: string;

@@ -7,7 +7,8 @@ export function Cabecalho({
   aoLado,
   acoes,
 }: {
-  titulo: string;
+  /** Pode variar entre o celular e o PC. */
+  titulo: ReactNode;
   apoio?: ReactNode;
   /** No PC, fica junto do título. No celular, junto das ações. */
   aoLado?: ReactNode;

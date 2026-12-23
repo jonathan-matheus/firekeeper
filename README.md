@@ -2,7 +2,7 @@
 
 App web para planejar a rotina, registrar o que aconteceu de verdade e melhorar a partir disso. Vai substituir o Google Calendar do usuário. Começa como uso pessoal e pode virar um produto da Bonfire.
 
-**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro e Objetivos aprovados; Revisão semanal e Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados, dos objetivos e da revisão, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar, a tela Semana e a tela Objetivos. A tela de Revisão ainda está vazia.
+**Situação (22/12/2026):** conceito. Escopo da versão 1 aprovado; protótipo em andamento no Penpot (Hoje, Detalhe do bloco, Encerrar bloco, Semana, Cadastro, Objetivos e Revisão semanal aprovados; Login em revisão). No arquivo do Penpot, as telas ficam em duas páginas, **Celular** e **PC**, cada uma com o seu fluxo, e a página **Design system** guarda os padrões. No código, existem a estrutura base (Next.js, Drizzle e PostgreSQL no Docker), as contas, o login, o design system, a navegação, a geração dos blocos, as APIs de rotinas, de compromissos, da agenda, dos conflitos, dos resultados, dos objetivos e da revisão, a tela de cadastro, a tela Hoje, o detalhe do bloco, a tela de encerrar, a tela Semana, a tela Objetivos e a tela Revisão. Com ela, todas as telas da versão 1 existem.
 
 O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste → Rotina melhor.**
 
@@ -240,6 +240,15 @@ Fica em `src/app/(app)/objetivos/`. O formulário abre pelo endereço, `?objetiv
 - **Excluir:** pede confirmação e apaga também os passos. Não dá para desfazer.
 - **Pergunta de foco:** só no PC e só com uma Única Coisa por fazer, hoje ou amanhã.
 - **Fora por enquanto (22/12/2026):** a folha "Passo concluído" e o "Reservar horário", que continuam no Penpot.
+
+## Tela Revisão
+
+Fica em `src/app/(app)/revisao/` e abre na semana passada. As setas trocam a semana pelo endereço, `?semana=<um dia dela>`, até a atual. Os números vêm de `src/lib/revisao.ts`, e os textos, de `src/lib/textos-revisao.ts`, os dois com testes.
+
+- **Cumprido:** o percentual, a diferença para a semana anterior e o que ficou fora da conta. Os blocos sem resultado aparecem no fim da barra, na cor do trilho.
+- **Dia a dia:** a barra é laranja a partir de 80%. Um dia sem blocos mostra um traço.
+- **Motivos:** a frase embaixo só aparece quando o mais comum se repetiu.
+- **Ações:** as combinadas naquela semana. Antes dos 7 dias, a tela diz quando vai perguntar. "Mudar" troca uma resposta já dada.
 
 ## Tela de cadastro
 

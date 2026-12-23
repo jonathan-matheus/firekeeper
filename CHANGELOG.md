@@ -4,6 +4,9 @@ O que muda para quem usa o Firekeeper, da versão mais nova para a mais antiga. 
 
 ## [Não lançado]
 
+### Novidades
+- **Revisão:** o quanto da semana você cumpriu, a comparação com a anterior, o dia a dia, os motivos mais comuns e as ações para avaliar.
+
 ## [0.2.0] - 2026-12-22
 
 ### Novidades
