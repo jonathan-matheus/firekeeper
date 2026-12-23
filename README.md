@@ -26,7 +26,7 @@ O ciclo do produto: **Objetivo → Rotina → Execução → Motivo → Ajuste �
 3. **Registro rápido:** encerrar um bloco deve levar uns 15 segundos.
 4. **Conflito:** se um compromisso cair em cima de uma rotina, o app avisa e oferece três saídas: mover o bloco (já sugerindo um horário livre), dispensar naquele dia ou manter os dois. Bloco dispensado não conta como falha, mas a revisão semanal mostra quantos foram. As três podem ser desfeitas.
 5. **Histórico:** mudar uma rotina vale dali em diante e nunca altera os blocos passados.
-6. **Objetivos:** um objetivo maior por vez, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído, e aí o app oferece reservar um horário para ele. Não há histórico de objetivos: para começar outro, a pessoa exclui o atual.
+6. **Objetivos:** um objetivo maior por vez, com prazo e uma lista de passos em ordem, sem divisão por ano, mês ou semana. Os passos ficam em fila: o próximo só abre quando o atual é concluído. Não há histórico de objetivos: para começar outro, a pessoa exclui o atual.
 7. **Detalhe do bloco:** tocar em qualquer bloco abre título, descrição, horário e links. No celular, sobe uma folha de baixo; no PC, abre um painel à direita, sem sair da tela Hoje. Fecha no X ou clicando fora.
 8. **Links:** todo endereço no link ou na descrição fica clicável e abre em nova aba. Link de videochamada (Google Meet, por exemplo) vira o botão "Entrar", no detalhe e também direto no bloco.
 9. **Encerrar bloco:** primeiro só o resultado, com um toque. "Feito" e "Realizado" já terminam ali. "Parcial", "Não feito" e "Faltei" pedem motivo, uma frase e a ação preventiva, e "Salvar" só libera com os três preenchidos. A confirmação mostra a data em que o app vai perguntar se a ação funcionou (7 dias depois).
@@ -225,12 +225,12 @@ Fica em `src/app/(app)/encerrar/` e abre pelo endereço, `?encerrar=<id do bloco
 Fica em `src/app/(app)/objetivos/`. O formulário abre pelo endereço, `?objetivo`, para cadastrar e para editar. As contas e os textos ficam em `src/lib/textos-objetivo.ts`, com testes.
 
 - **Sem objetivo:** só o botão "Cadastrar objetivo".
-- **"+1":** soma um ao passo atual, e o aviso tem "Desfazer". Ao completar, a folha "Passo concluído" mostra o próximo.
+- **"+1":** soma um ao passo atual, e o aviso tem "Desfazer". Ao completar, o próximo abre na própria lista.
 - **"Desmarcar":** fica no último passo concluído e tira um do que foi feito. Para voltar mais, desmarque um por vez, do último para o primeiro.
 - **Formulário:** Enter abre um passo logo abaixo, até no meio da lista, e um campo vazio não vira passo. Os concluídos não podem ser removidos.
 - **Excluir:** pede confirmação e apaga também os passos. Não dá para desfazer.
 - **Pergunta de foco:** só no PC e só com uma Única Coisa por fazer, hoje ou amanhã.
-- **Ainda não entrou:** reservar um horário para o próximo passo.
+- **Fora por enquanto (22/12/2026):** a folha "Passo concluído" e o "Reservar horário", que continuam no Penpot.
 
 ## Tela de cadastro
 
